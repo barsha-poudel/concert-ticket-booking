@@ -5,12 +5,15 @@ import pg from 'pg';
 const DATABASE_URL =
   process.env.DATABASE_URL ?? 'postgres://tickets:tickets@127.0.0.1:55432/tickets';
 
-/** Deletes all bookings in the local demo database and puts the event back on sale. */
+/** Deletes all bookings in the local demo database and puts the events back on sale. */
 function resetEvent(...args: string[]) {
   execFileSync('node', ['apps/api/src/db/reset.ts', ...args], {
     env: { ...process.env, DATABASE_URL },
   });
 }
+
+const EVENT_ID = 'paper-comets-lisbon-2027';
+const EVENT_PAGE = `/events/${EVENT_ID}`;
 
 async function query(sql: string) {
   const client = new pg.Client({ connectionString: DATABASE_URL });
@@ -22,7 +25,7 @@ async function query(sql: string) {
 
 async function openAs(browser: Browser, user: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
-  await page.goto('/');
+  await page.goto(EVENT_PAGE);
   await page.getByLabel('Booking as').selectOption({ label: user });
   return page;
 }
@@ -40,6 +43,7 @@ test.beforeEach(() => resetEvent());
 
 test('buy tickets in several tiers', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('link', { name: 'Find tickets' }).click();
   await expect(page.getByText('20 of 20 left')).toBeVisible();
   await expect(page.getByText('19:30 in Lisbon')).toBeVisible();
   await expect(page.getByText('03:30 your time')).toBeVisible(); // Tokyo, the next day
@@ -49,7 +53,7 @@ test('buy tickets in several tiers', async ({ page }) => {
   await expect(page.getByText('$230').first()).toBeVisible();
   await reserve(page);
 
-  await expect(heading(page, 'Your tickets are on hold')).toBeVisible();
+  await expect(heading(page, 'Checkout')).toBeVisible();
   await expect(page.getByRole('timer')).toHaveText(/^(5:00|4:5\d)$/);
   await expect(page.getByText('VIP-002')).toBeVisible();
 
@@ -59,8 +63,40 @@ test('buy tickets in several tiers', async ({ page }) => {
   await expect(heading(page, 'You are going to see Paper Comets')).toBeVisible();
   await expect(page.getByText('GA-003')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Book more tickets' }).click();
+  await page.goto(EVENT_PAGE);
   await expect(page.getByText('18 of 20 left')).toBeVisible();
+});
+
+test('find a concert by city, without typing the accents', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 3 })).toHaveCount(8);
+
+  await page.getByRole('searchbox').fill('sao paulo');
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Neon Orchard']);
+  await page.getByRole('link', { name: 'Neon Orchard' }).click();
+  await expect(page.getByText('21:00 in São Paulo')).toBeVisible();
+});
+
+test('add tickets from the map, hold them, and pay later from "My tickets"', async ({ page }) => {
+  await page.goto(EVENT_PAGE);
+  const section = page.getByRole('button', { name: 'Add a VIP ticket from the map' });
+  await section.locator('circle').first().click();
+  await section.press('Enter');
+  await expect(page.getByText('$200').first()).toBeVisible();
+  await reserve(page);
+  await expect(heading(page, 'Checkout')).toBeVisible();
+
+  await page.getByRole('link', { name: 'My tickets' }).click();
+  await page.getByRole('link', { name: 'Pay now' }).click();
+  await page.getByRole('button', { name: 'Pay $200' }).click();
+  await expect(page.getByRole('img', { name: 'Entry code' })).toHaveCount(2);
+
+  await page.getByRole('link', { name: 'See all my tickets' }).click();
+  await expect(page.getByText('2 tickets: VIP-001, VIP-002')).toBeVisible();
+
+  // Nobody else sees them.
+  await page.getByLabel('Booking as').selectOption({ label: 'Kenji in Tokyo' });
+  await expect(page.getByText('No tickets yet')).toBeVisible();
 });
 
 test('two people want the last VIP ticket', async ({ browser }) => {
@@ -76,7 +112,7 @@ test('two people want the last VIP ticket', async ({ browser }) => {
 
   await Promise.all([reserve(ana), reserve(kenji)]);
 
-  const held = (page: Page) => heading(page, 'Your tickets are on hold');
+  const held = (page: Page) => heading(page, 'Checkout');
   const missed = (page: Page) => page.getByText('Someone was faster');
   for (const page of [ana, kenji]) await expect(held(page).or(missed(page))).toBeVisible();
 
@@ -94,20 +130,20 @@ test('two people want the last VIP ticket', async ({ browser }) => {
 });
 
 test('a declined card can be retried', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(EVENT_PAGE);
   await add(page, 'Front Row', 1);
   await reserve(page);
   await page.getByLabel('Card is declined').check();
   await page.getByRole('button', { name: 'Pay $50' }).click();
   await expect(page.getByText('Your card was declined')).toBeVisible();
 
-  await page.getByLabel('Payment works').check();
+  await page.getByLabel('Payment is accepted').check();
   await page.getByRole('button', { name: 'Pay $50' }).click();
   await expect(heading(page, /You are going to see/)).toBeVisible();
 });
 
 test('a bank timeout is resolved without paying twice', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(EVENT_PAGE);
   await add(page, 'General Admission', 1);
   await reserve(page);
   await page.getByLabel('Bank does not answer').check();
@@ -119,10 +155,10 @@ test('a bank timeout is resolved without paying twice', async ({ page }) => {
 });
 
 test('an expired hold is explained and the tickets go back on sale', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(EVENT_PAGE);
   await add(page, 'VIP', 1);
   await reserve(page);
-  await expect(heading(page, 'Your tickets are on hold')).toBeVisible();
+  await expect(heading(page, 'Checkout')).toBeVisible();
 
   await query(`UPDATE bookings SET hold_expires_at = now() + interval '2 seconds'`);
   await query(
@@ -131,31 +167,34 @@ test('an expired hold is explained and the tickets go back on sale', async ({ pa
   await page.reload();
 
   await expect(heading(page, 'Your hold has expired')).toBeVisible();
-  await page.getByRole('button', { name: 'Choose tickets again' }).click();
+  await page.getByRole('link', { name: 'Choose tickets again' }).click();
   await expect(page.getByText('20 of 20 left')).toBeVisible();
 });
 
 test('a crowd sends the buyer to the waiting room, then straight to checkout', async ({ page }) => {
-  await page.goto('/');
-  const eventId = 'paper-comets-lisbon-2027';
+  await page.goto(EVENT_PAGE);
   const run = Date.now();
-  await Promise.all(
-    Array.from({ length: 400 }, (_, i) =>
-      page.request.post(`/api/events/${eventId}/queue`, {
-        headers: { 'x-user-id': `crowd-${run}-${i}` },
-      }),
-    ),
-  );
+  // 50 people are let in per second, so the crowd has to join faster than that. Small batches,
+  // because opening hundreds of connections at once is slow through Docker's port forwarding.
+  for (let batch = 0; batch < 16; batch++) {
+    await Promise.all(
+      Array.from({ length: 50 }, (_, i) =>
+        page.request.post(`/api/events/${EVENT_ID}/queue`, {
+          headers: { 'x-user-id': `crowd-${run}-${batch}-${i}` },
+        }),
+      ),
+    );
+  }
 
   await add(page, 'General Admission', 1);
   await reserve(page);
 
   await expect(heading(page, 'You are in line')).toBeVisible();
-  await expect(heading(page, 'Your tickets are on hold')).toBeVisible({ timeout: 30_000 });
+  await expect(heading(page, 'Checkout')).toBeVisible({ timeout: 30_000 });
 });
 
 test('a lost response does not create a second booking', async ({ page }) => {
-  await page.goto('/');
+  await page.goto(EVENT_PAGE);
   let dropped = false;
   await page.route('**/bookings', async (route) => {
     if (dropped) return route.continue();
@@ -166,6 +205,6 @@ test('a lost response does not create a second booking', async ({ page }) => {
   await add(page, 'VIP', 2);
   await reserve(page);
 
-  await expect(heading(page, 'Your tickets are on hold')).toBeVisible();
+  await expect(heading(page, 'Checkout')).toBeVisible();
   expect(await query('SELECT count(*)::int AS bookings FROM bookings')).toEqual([{ bookings: 1 }]);
 });
