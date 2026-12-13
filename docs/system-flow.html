@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ticket booking flow animation</title>
+<meta name="claude:search" content="Animated walkthrough of a concert ticket booking system. Pick one of three cases: a normal purchase, three buyers racing for the last ticket, or servers scaling up under a rush. Requests move between buyers, CDN, load balancer, API servers, Redis, Postgres and payments, with play, pause, step and speed controls. White and teal interactive architecture explainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e9eeee);--teal:light-dark(#0b5d63,#6fc6cb);--on:light-dark(#fff,#0d1416);--rule:light-dark(#c9d0d2,#3a484c);--tint:light-dark(#eef5f5,#142125);--mute:light-dark(#50595c,#a9b5b8);--red:light-dark(#b3341f,#ff9280);--redbg:light-dark(#fdeeea,#331914)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px max(3vw,16px) 40px}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:clamp(21px,2.6vw,27px)}
+button,select{font:500 15px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+select{font-size:16px}
+button:hover{border-color:var(--teal)}:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+#tabs [aria-pressed=true],#play{background:var(--teal);border-color:var(--teal);color:var(--on)}
+#say{min-height:132px}#say p{margin:8px 0 0;max-width:78ch}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 8px}
+#play{min-width:92px}
+#dots{display:flex;gap:4px;flex:1 1 220px}
+#dots button{flex:1;padding:0;border:0;background:none;display:grid;align-items:center}
+#dots i{display:block;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}
+#dots b{display:block;height:100%;width:0;background:var(--teal)}
+#stage{position:relative;margin-top:14px}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.n,.f,.k{position:absolute}
+.fr{position:absolute;border-radius:12px;background:var(--tint)}
+.f{padding:1px 4px;margin:7px 8px;border-radius:4px;background:var(--tint);font-size:13px;line-height:1.3;color:var(--mute)}
+.f b{color:var(--teal)}.f.hot,.f.hot b{color:var(--red)}
+.n{background:var(--bg);border:1.5px solid var(--ink);border-radius:8px;padding:7px 9px;font-size:13px;line-height:1.3;overflow:hidden;transition:border-color .25s,background .25s,opacity .3s}
+.n b{display:block;font-size:14px;font-weight:600}
+.n.ok{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.n.hot,.n.bad{border-color:var(--red);background:var(--redbg);box-shadow:0 0 0 2px var(--red)}
+.n.off{border-style:dashed;border-color:var(--rule);color:var(--mute)}
+.n em{display:block;font-style:normal;font-weight:600;margin-top:5px;padding:4px 7px;border-radius:5px;border:1.5px dashed var(--teal)}
+.n em.held{background:var(--tint);border-style:solid}.n em.sold{background:var(--teal);color:var(--on);border-style:solid}
+.n u{display:block;height:5px;border-radius:3px;background:var(--rule);margin-top:3px;overflow:hidden;text-decoration:none}
+.n u i{display:block;height:100%;background:var(--teal);transition:width .6s}.n.hot u i{background:var(--red)}
+.k{left:0;top:0;white-space:nowrap;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;line-height:1;padding:7px 9px;border-radius:14px;pointer-events:none;will-change:transform}
+.k.ok{background:var(--teal);color:var(--on)}.k.bad{background:var(--red);color:var(--on)}
+.k.dot{width:10px;height:10px;padding:0;border-radius:50%;background:var(--teal)}
+footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--rule);color:var(--mute);font-size:15px;max-width:none}
+@media(max-width:600px){button,select{padding:0 10px}#tabs button{font-size:14px;padding:0 9px}#play{min-width:74px}#dots{order:1;flex-basis:100%}#dots button{min-height:32px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<h1>How a ticket gets booked</h1>
+<div id="tabs" role="group" aria-label="Choose a case">
+<button id="t-normal" data-c="normal">1. Normal</button><button id="t-last" data-c="last-ticket">2. Last ticket</button><button id="t-scale" data-c="scaling">3. Scaling up</button></div>
+<div id="say" aria-live="polite"><h2 id="st"></h2><p id="sx"></p></div>
+<div id="bar"><button id="play">Pause</button><button id="prev">Back</button><button id="next">Next</button><div id="dots"></div>
+<select id="speed" aria-label="Speed"><option value=".5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select></div>
+<div id="stage" role="img" aria-label="Animated system diagram. The text above describes each step."></div>
+<footer>Percentages in the scaling case are examples, not measurements. The CDN, autoscaler and PgBouncer are production design for the README. The other parts are planned for the code.</footer>
+</main>
+<script>{
+const $=q=>document.querySelector(q),LEG=850
+// Token: path through nodes, label, tone, lane offset, start delay (ms)
+const T=(path,l,t='',o=0,d=0)=>({p:path.split(' '),l,t,o,d})
+// Stream of unlabeled dots, repeated along each path
+const S=(paths,n,gap)=>paths.flatMap((p,i)=>Array.from({length:n},(_,j)=>({p:p.split(' '),dot:1,t:'',o:((j*2+i)%3-1)*.15,d:j*gap+i*gap/paths.length})))
+const go=(...g)=>({go:g.flat()}),set=s=>({set:s}),wait=ms=>({ms})
+const srv=n=>Object.fromEntries(Array.from({length:n},(_,i)=>['s'+(i+1),{s:'Ready',t:'',l:null}]))
+const all=(a,b,v)=>Object.fromEntries(Array.from({length:b-a+1},(_,i)=>['s'+(a+i),v]))
+
+const CASES={
+normal:{who:{a:'You'},n:3,init:{a:{s:'Want 1 VIP ticket'},cdn:{s:'Near the buyer'},lb:{s:'Picks a server'},redis:{s:'Queue, kept in Redis'},pg:{s:'Final authority',k:'VIP-01 free',kt:''},pay:{s:'Simulated'},...srv(3),f:{s:'any server can take any request'}},steps:[
+['You open the concert page','The CDN sends the app and the ticket counts from a location near you. Our own servers do nothing yet.',
+ [go(T('a cdn','Open page')),go(T('cdn a','Page + counts','ok')),set({a:{s:'Sees 20 VIP left'}})]],
+['You get a place in line','The load balancer passes your request to any healthy server. Redis hands out the next queue number. On a quiet day, your turn comes right away.',
+ [go(T('a lb s1 redis','Join')),set({redis:{s:'Gave you no. 42',t:'ok'}}),go(T('redis s1 lb a','No. 42','ok')),set({a:{s:'Queue no. 42'},redis:{t:''}})]],
+['Your number comes up, so you get a pass','The pass is a short-lived signed token. Without one, the API refuses to book, and that is what keeps a crowd away from the database.',
+ [go(T('a cdn','My turn?')),go(T('cdn a','Serving 42','ok')),go(T('a lb s2 redis','Get pass')),go(T('redis s2 lb a','Pass','ok')),set({a:{s:'Has a pass'}})]],
+['You reserve a VIP ticket','Postgres locks one free ticket, marks it as held for you for 5 minutes, and releases the lock as soon as that short transaction ends.',
+ [go(T('a lb s3 pg','Book 1 VIP')),set({pg:{k:'VIP-01 held for you',kt:'held',t:'ok'}}),go(T('pg s3 lb a','Held','ok')),set({a:{s:'Pay within 5:00'},pg:{t:''}})]],
+['You pay $100','The payment happens outside any database transaction, so a slow payment provider cannot block other buyers.',
+ [go(T('a lb s1 pay','Pay $100')),set({pay:{s:'Authorized',t:'ok'}}),go(T('pay s1','Authorized','ok'))]],
+['The ticket becomes yours','The server marks the ticket sold only if your hold is still valid. Three different servers helped you along the way. That works because they keep no memory of you; everything important is in Postgres.',
+ [go(T('s1 pg','Confirm')),set({pg:{k:'VIP-01 sold to you',kt:'sold',t:'ok'}}),go(T('pg s1 lb a','Ticket','ok')),set({a:{s:'Got VIP-01',t:'ok'}})]]]},
+
+'last-ticket':{who:{a:'Buyer A',b:'Buyer B',c:'Buyer C'},n:3,init:{a:{s:'Wants a VIP ticket'},b:{s:'Wants a VIP ticket'},c:{s:'Wants a VIP ticket'},cdn:{s:'Cached counts'},lb:{s:'Picks a server'},redis:{s:'Queue, kept in Redis'},pg:{s:'Final authority',k:'VIP-20 free',kt:''},pay:{s:'Simulated'},...srv(3),f:{s:'each buyer lands on a different one'}},steps:[
+['First, all three join the queue','The waiting room gives each buyer a number in order of arrival. Nobody can book yet.',
+ [go(T('a lb s1 redis','A','',-1),T('b lb s2 redis','B','',0,250),T('c lb s3 redis','C','',1,500)),set({redis:{s:'A is 41, B is 42, C is 43',t:'ok'}}),go(T('redis s1 lb a','No. 41','ok',-1),T('redis s2 lb b','No. 42','ok',0,250),T('redis s3 lb c','No. 43','ok',1,500)),set({a:{s:'Waiting, no. 41'},b:{s:'Waiting, no. 42'},c:{s:'Waiting, no. 43'},redis:{t:''}})]],
+['The queue lets all three in together','It admits buyers in groups, because going one at a time would take far too long. Numbers 41 to 43 are in the same group, so each buyer gets a pass. The queue decides who may try to book, not who gets the ticket.',
+ [set({redis:{s:'Letting in 41 to 43',t:'ok'}}),go(T('redis s1 lb a','Pass','ok',-1),T('redis s2 lb b','Pass','ok',0,250),T('redis s3 lb c','Pass','ok',1,500)),set({a:{s:'Has a pass'},b:{s:'Has a pass'},c:{s:'Has a pass'},redis:{s:'Done with A, B and C',t:''}})]],
+['Now all three see one VIP ticket left','The count comes from a cache and can be about a second old, so it is only a hint. It never decides who gets the ticket.',
+ [go(T('cdn a','1 left'),T('cdn b','1 left'),T('cdn c','1 left')),set({a:{s:'Sees 1 left'},b:{s:'Sees 1 left'},c:{s:'Sees 1 left'}})]],
+['All three press Book at the same moment','The load balancer sends them to three different servers. Those servers do not talk to each other, so none of them knows there is a race. Queue numbers no longer matter at this point.',
+ [go(T('a lb s1','A','',-1),T('b lb s2','B'),T('c lb s3','C','',1)),set({s1:{s:'Handling A'},s2:{s:'Handling B'},s3:{s:'Handling C'},a:{s:'Booking…'},b:{s:'Booking…'},c:{s:'Booking…'}})]],
+['Postgres lets only one of them lock the ticket','A arrives first by a tiny margin, so Postgres locks the VIP-20 row for A. The race is settled here, in one place, however many servers we run.',
+ [go(T('s1 pg','A','ok',-1)),set({pg:{k:'VIP-20 locked by A',kt:'held',t:'ok'}}),go(T('s2 pg','B'),T('s3 pg','C','',1,250))]],
+['B and C are told right away','Their query says SKIP LOCKED, so it passes over the locked row instead of waiting. No other VIP ticket exists, so they get a 409 response and a clear message.',
+ [go(T('pg s2 lb b','None left','bad',-.5),T('pg s3 lb c','None left','bad',.5)),set({b:{s:'Told: none left',t:'bad'},c:{s:'Told: none left',t:'bad'},s2:{s:'Ready'},s3:{s:'Ready'}})]],
+['A gets a 5-minute hold','The lock is released, but the ticket is now saved as held by A. Anyone who asks for it in the meantime finds nothing to book.',
+ [set({pg:{k:'VIP-20 held by A',kt:'held'}}),go(T('pg s1 lb a','Held','ok')),set({a:{s:'Pay within 5:00'},pg:{t:''}})]],
+['A pays','If the payment were declined, A would keep the hold and could try again until the 5 minutes ran out.',
+ [go(T('a lb s1 pay','Pay $100')),set({pay:{s:'Authorized',t:'ok'}}),go(T('pay s1','Authorized','ok'))]],
+['One ticket, one owner','VIP-20 is sold exactly once. If A had never paid, the hold would have expired and B or C could have booked the ticket by trying again.',
+ [go(T('s1 pg','Confirm')),set({pg:{k:'VIP-20 sold to A',kt:'sold',t:'ok'}}),go(T('pg s1 lb a','Ticket','ok')),set({a:{s:'Got VIP-20',t:'ok'},s1:{s:'Ready'}})]]]},
+
+scaling:{who:{a:'Browsing',b:'In line',c:'Booking'},n:6,init:{a:{s:'A few fans'},b:{s:'Nobody'},c:{s:'A few fans'},cdn:{s:'Quiet'},lb:{s:'3 servers'},redis:{s:'No queue'},pg:{s:'One primary'},pay:{s:'Simulated'},...all(1,3,{s:'',t:'',l:25}),...all(4,6,{s:'Off',t:'off',l:null}),f:{s:'autoscaler is watching CPU'}},steps:[
+['A quiet afternoon','Three servers are running with plenty of room. The dashed slots are servers we are not running or paying for.',
+ [go(S(['a cdn'],4,500),S(['c lb s1 pg','c lb s2 pg','c lb s3 pg'],1,900))]],
+['The sale opens and the crowd arrives','The CDN answers most of the traffic: the page, the ticket counts and the “now serving” number. Those requests never reach our servers.',
+ [set({a:{s:'Huge crowd',t:'hot'},b:{s:'Growing fast',t:'hot'},cdn:{s:'Answers most'},...all(1,3,{l:60})}),go(S(['a cdn','b cdn'],18,130),S(['b lb'],8,290))]],
+['The waiting room holds the line','Everyone gets a queue number, and only a steady stream may book. Handing out numbers is still work, so the three servers heat up.',
+ [set({redis:{s:'Giving out numbers'},c:{s:'Steady stream'}}),go(S(['b lb s1 redis','b lb s2 redis','b lb s3 redis'],9,260)),set({redis:{s:'Lets in a steady stream',t:'ok'},...all(1,3,{l:88,t:'hot'})}),go(S(['b lb s1 redis','b lb s2 redis','b lb s3 redis'],4,260))]],
+['The autoscaler adds servers','CPU has passed the 70% limit, so the autoscaler starts three more copies of the same API. Until they are ready, overloaded servers answer “try again shortly” instead of crashing.',
+ [set({f:{s:'CPU 88%, over the 70% limit',t:'hot'},redis:{t:''}}),wait(1300),set({...all(4,6,{s:'Starting'}),f:{s:'starting 3 more servers',t:'hot'}}),wait(1500)]],
+['New servers must pass a health check','The load balancer sends no buyers to a server until it answers. Nothing has to be copied onto it first, because the servers are stateless.',
+ [go(T('lb s4','OK?'),T('lb s5','OK?'),T('lb s6','OK?')),go(T('s4 lb','Yes','ok'),T('s5 lb','Yes','ok'),T('s6 lb','Yes','ok')),set({...all(4,6,{s:'',t:'ok',l:8}),lb:{s:'6 servers',t:'ok'}})]],
+['The load spreads out: horizontal scaling','The same traffic is now shared by six servers, so each one works about half as hard. More machines, same code.',
+ [set({...all(1,6,{l:45,t:''}),f:{s:'CPU 45%, healthy again',t:''},lb:{t:''}}),go(S([1,2,3,4,5,6].map(i=>`b lb s${i} redis`),6,420))]],
+['Postgres stays one machine','Adding servers does not make the database faster. PgBouncer limits their connections, and the waiting room keeps bookings at a pace Postgres can handle. If it still needs more power, we move it to a bigger machine. That is vertical scaling.',
+ [set({pg:{s:'Steady pace',t:'ok'}}),go(S(['c lb s1 pg','c lb s3 pg','c lb s4 pg','c lb s6 pg'],3,900))]],
+['The rush ends, so we scale back in','Each extra server finishes the requests it already has and then shuts down. We only pay for six servers while we need them.',
+ [set({a:{s:'A few fans',t:''},b:{s:'Line is empty',t:''},c:{s:'A few fans'},cdn:{s:'Quiet'},redis:{s:'No queue'},pg:{t:''},...all(4,6,{s:'Finishing'}),f:{s:'removing 3 servers'}}),go(S(['s4 lb c','s5 lb c','s6 lb c'],1,500)),set({...all(4,6,{s:'Off',t:'off',l:null}),...all(1,3,{l:25}),lb:{s:'3 servers'},f:{s:'autoscaler is watching CPU'}}),go(S(['c lb s1 pg','c lb s2 pg','c lb s3 pg'],1,700))]]]}}
+
+const legs=k=>(k.p.length-1)*LEG
+for(const c of Object.values(CASES))for(const s of c.steps){
+  for(const p of s[2])p.ms??=p.go?Math.max(...p.go.map(k=>legs(k)+k.d))+150:0
+  s.run=s[2].reduce((a,p)=>a+p.ms,0)
+  s.total=Math.max(s.run+1500,s[1].split(' ').length*270)   // leave time to read
+}
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+let id='normal',C,step=0,t=0,playing=!still,speed=1,wide,box={},els={},phase=-1,toks=[],last=0
+const stage=$('#stage'),NAMES={cdn:'CDN',lb:'Load balancer',redis:'Waiting room',pg:'Postgres',pay:'Payment'}
+
+function layout(){
+  const W=stage.clientWidth,w=Object.keys(C.who),n=C.n;wide=W>=980;box={}
+  const put=(k,x,y,w,h)=>box[k]={x,y,w,h}
+  let H
+  if(wide){
+    H=470;const g=(W-150-150-170-200)/3,x2=150+g,x3=x2+150+g,x4=x3+170+g
+    w.forEach((k,i)=>put(k,0,H*(w.length>1?.17+.33*i:.5)-38,150,76))
+    put('cdn',x2,H*.17-38,150,76);put('lb',x2,H*.58-38,150,76);put('f',x3,0,170,H)
+    const top=64,sh=(H-top-10-(n-1)*8)/n,h=Math.min(sh,78)
+    for(let i=0;i<n;i++)put('s'+(i+1),x3+12,top+i*(sh+8)+(sh-h)/2,146,h)
+    put('redis',x4,20,200,96);put('pg',x4,H/2-58,200,116);put('pay',x4,H-116,200,96)
+  }else{
+    const g=12,c=(W-2*g)/3,x=i=>i*(c+g),ph=W<560,r=ph?88:66,q=ph?138:112;let y=0
+    w.forEach((k,i)=>put(k,x(w.length>1?i:1),y,c,r));y+=r+56
+    put('cdn',x(0),y,c,r);put('lb',x(1),y,c,r);y+=r+54
+    put('f',0,y,W,118);const sg=n>3?6:g,sw=(W-20-(n-1)*sg)/n
+    for(let i=0;i<n;i++)put('s'+(i+1),10+i*(sw+sg),y+44,sw,64);y+=118+56
+    put('redis',x(0),y,c,q);put('pg',x(1),y,c,q);put('pay',x(2),y,c,q);H=y+q+2
+  }
+  stage.style.height=H+'px'
+}
+function build(){
+  layout();els={};stage.textContent=''
+  const mk=(k,c)=>{const e=document.createElement('div');e.className=c;const b=box[k];e.style.cssText=`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;stage.append(e);return els[k]=e}
+  mk('f','fr');stage.insertAdjacentHTML('beforeend','<svg aria-hidden="true"></svg>')
+  for(const k in box)mk(k,k=='f'?'f':'n')
+  els.f.style.height='auto';els.f.style.width='auto';els.f.style.maxWidth=box.f.w-16+'px'
+  phase=-1
+}
+// Where a line from a to b leaves a
+function port(a,b,o){
+  const A=box[a],B=box[b],lapX=A.x<B.x+B.w&&B.x<A.x+A.w,lapY=A.y<B.y+B.h&&B.y<A.y+A.h
+  const side=wide?!lapX:lapY,cx=A.x+A.w/2,cy=A.y+A.h/2,cl=(v,m)=>Math.max(-m,Math.min(m,v))
+  return side?[B.x>A.x?A.x+A.w:A.x,cy+cl(o*30,A.h/2-6)]:[cx+cl(o*32,A.w/2-6),B.y>A.y?A.y+A.h:A.y]
+}
+function stateAt(s,p){
+  const st={};for(const k in C.init)st[k]={...C.init[k]}
+  C.steps.forEach((q,i)=>q[2].forEach((f,j)=>{if(f.set&&(i<s||i==s&&j<=p))for(const k in f.set)st[k]={...st[k],...f.set[k]}}))
+  return st
+}
+function paint(p){
+  const st=stateAt(step,p),ph=C.steps[step][2]
+  for(const k in els){
+    const e=els[k],v=st[k]||{}
+    if(k=='f'){e.className='f '+(v.t||'');e.innerHTML=`<b>API servers</b><br>${v.s}`;continue}
+    const name=C.who[k]||NAMES[k]||(C.n>3&&!wide?'S':'Server ')+k.slice(1)
+    e.className='n '+(v.t||'')
+    const small=C.n>3&&k[0]=='s'&&!wide&&stage.clientWidth<560
+    e.innerHTML=`<b>${name}</b>${v.l!=null?v.l+'%':small?({Starting:'Boot',Finishing:'Ends'})[v.s]||v.s:v.s||''}${v.k?`<em class="${v.kt}">${v.k}</em>`:''}${v.l!=null?`<u><i style="width:${v.l}%"></i></u>`:''}`
+  }
+  const key=(a,b)=>[a,b].sort().join('-'),live=new Map(),off=k=>st[k]?.t=='off'
+  for(const f of still?ph:[ph[p]])for(const k of f?.go||[])k.p.slice(1).forEach((b,i)=>live.set(key(k.p[i],b)+k.o*!k.dot,[port(k.p[i],b,k.dot?0:k.o),port(b,k.p[i],k.dot?0:k.o)]))
+  const sv=Object.keys(box).filter(k=>/^s\d/.test(k)),E=[...Object.keys(C.who).flatMap(k=>[[k,'cdn'],[k,'lb']]),['cdn','lb'],...sv.filter(k=>!off(k)).flatMap(k=>[['lb',k],[k,'redis'],[k,'pg'],[k,'pay']])]
+  const line=([u,v],c,w)=>`<line x1="${u[0]}" y1="${u[1]}" x2="${v[0]}" y2="${v[1]}" stroke="var(--${c})" stroke-width="${w}"/>`
+  $('#stage svg').innerHTML=E.map(([a,b])=>line([port(a,b,0),port(b,a,0)],'rule',1)).join('')+[...live.values()].map(l=>line(l,'teal',2.5)).join('')
+  toks.forEach(k=>k.e.remove());toks=[]
+  if(!still)for(const k of ph[p]?.go||[]){
+    const e=document.createElement('div');e.className='k '+k.t+(k.dot?' dot':'');if(!k.dot)e.textContent=k.l
+    stage.append(e)
+    const pts=k.p.slice(1).flatMap((b,i)=>[port(k.p[i],b,k.o),port(b,k.p[i],k.o)])
+    toks.push({e,k,pts,w:e.offsetWidth/2,h:e.offsetHeight/2})
+  }
+}
+function frame(){
+  const s=C.steps[step];let a=0,p=0
+  while(p<s[2].length-1&&t>=a+s[2][p].ms)a+=s[2][p++].ms
+  if(still)p=s[2].length-1
+  if(p!=phase){phase=p;paint(p)}
+  for(const {e,k,pts,w,h} of toks){
+    const q=(t-a-k.d)/legs(k),on=q>=0&&q<=1;e.style.visibility=on?'visible':'hidden';if(!on)continue
+    // Each hop takes equal time: 80% on the line, 20% crossing the next box
+    const n=pts.length/2,u=Math.min(q*n,n-1e-6),i=Math.floor(u),r=u-i,lastHop=i==n-1
+    const z=lastHop?r:Math.min(r/.8,1),m=z*z*(3-2*z)
+    let A=pts[i*2],B=pts[i*2+1],f=m
+    if(!lastHop&&r>.8){A=B;B=pts[i*2+2];f=(r-.8)/.2}
+    const W=stage.clientWidth,x=Math.max(w,Math.min(W-w,A[0]+(B[0]-A[0])*f)),y=A[1]+(B[1]-A[1])*f
+    e.style.transform=`translate(${x-w}px,${y-h}px)`
+  }
+  document.querySelectorAll('#dots b').forEach((b,i)=>b.style.width=(i<step?100:i>step?0:Math.min(100,t/s.total*100))+'%')
+}
+function ui(){
+  const s=C.steps[step],end=step==C.steps.length-1&&t>=s.total
+  if($('#st').textContent!=s[0]){$('#st').textContent=s[0];$('#sx').textContent=s[1]}
+  $('#play').textContent=playing?'Pause':end?'Replay':'Play'
+  $('#prev').disabled=!step;$('#next').disabled=step==C.steps.length-1
+}
+function jump(n){step=Math.max(0,Math.min(C.steps.length-1,n));t=0;phase=-1;ui();frame()}
+function pick(k){
+  id=CASES[k]?k:'normal';C=CASES[id]
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==id))
+  $('#dots').innerHTML=C.steps.map((s,i)=>`<button id="d${i}" aria-label="Step ${i+1}: ${s[0]}"><i><b></b></i></button>`).join('')
+  step=0;t=0;build();jump(0)
+}
+function tick(now){
+  const dt=Math.min(now-last,100);last=now
+  if(playing){
+    t+=dt*speed;const s=C.steps[step]
+    if(t>=s.total){if(step<C.steps.length-1)jump(step+1);else{t=s.total;playing=false;ui()}}
+    frame()
+  }
+  requestAnimationFrame(tick)
+}
+$('#tabs').onclick=e=>{const c=e.target.dataset.c;if(c){playing=!still;pick(c);history.replaceState(null,'','#'+c)}}
+$('#dots').onclick=e=>{const b=e.target.closest('button');if(b)jump(+b.id.slice(1))}
+$('#play').onclick=()=>{const end=step==C.steps.length-1&&t>=C.steps[step].total;playing=!playing;if(playing&&end)jump(0);ui()}
+$('#prev').onclick=()=>jump(step-1);$('#next').onclick=()=>jump(step+1)
+$('#speed').onchange=e=>speed=+e.target.value
+addEventListener('keydown',e=>{if(e.target.tagName!='SELECT'){if(e.key=='ArrowRight')jump(step+1);if(e.key=='ArrowLeft')jump(step-1)}})
+addEventListener('hashchange',()=>pick(location.hash.slice(1)))
+let seen=0;const ro=new ResizeObserver(()=>{if(stage.clientWidth!=seen){seen=stage.clientWidth;build();frame()}})
+pick(location.hash.slice(1));seen=stage.clientWidth;ro.observe(stage);requestAnimationFrame(n=>{last=n;tick(n)})
+}</script></body></html>

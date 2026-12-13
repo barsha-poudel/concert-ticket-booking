@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ticket booking system design</title>
+<meta name="claude:search" content="System design diagram for a concert ticket booking app. Shows how buyers, the CDN, load balancer, waiting room, stateless API, Postgres, recovery worker and payment provider connect, how row locks stop double-booking, and the states a ticket moves through. White page with teal architecture drawings; also an architecture diagram or technical design overview.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e9eeee);--teal:light-dark(#0b5d63,#6fc6cb);--on:light-dark(#fff,#0d1416);--rule:light-dark(#d5d9da,#334044);--tint:light-dark(#eef5f5,#142125);--mute:light-dark(#50595c,#a9b5b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header,section{max-width:1240px;margin:auto;padding:clamp(28px,4vw,52px) max(4vw,16px)}
+header{padding-bottom:0}
+section+section{border-top:1px solid var(--rule)}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(24px,3vw,32px)}
+p{max-width:68ch;margin:14px 0 0}
+figure{margin:24px 0 0}figcaption{margin-top:14px;color:var(--mute);max-width:75ch;font-size:15px}
+.scroll{overflow-x:auto}.scroll:focus-visible{outline:2px solid var(--teal);outline-offset:4px}
+svg{display:block;width:100%;height:auto;min-width:900px;font-family:Inter,system-ui,sans-serif;font-size:14px}
+</style></head><body>
+<header><h1>Millions can wait in line, and one database decides who gets each ticket</h1>
+<p>The CDN and waiting room absorb the crowd. Only a paced stream of buyers reaches the booking API, and Postgres row locks make the final call on every ticket.</p></header>
+
+<section style="padding-top:8px"><figure><div class="scroll" tabindex="0" role="region" aria-label="System architecture, scrollable">
+<svg viewBox="0 0 1090 790" role="img" aria-label="Buyers browse through a CDN and book through a load balancer. Stateless API instances use Redis for the queue, Postgres for ticket sales and a payment provider. A recovery worker settles unfinished payments.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="20" y="292" width="1050" height="398" rx="10" fill="var(--tint)" stroke="var(--rule)"/>
+<text x="40" y="320" fill="var(--teal)" font-weight="600">Home region for this event</text>
+
+<g fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#a)">
+<path d="M400 52H165V148" marker-end="url(#a)"/><path d="M550 84V148" marker-end="url(#a)"/>
+<path d="M290 196H398" stroke-dasharray="6 5" marker-end="url(#a)"/><path d="M550 242V338" marker-end="url(#a)"/>
+<path d="M400 405H292" marker-end="url(#a)"/><path d="M700 405H870V244" marker-end="url(#a)"/>
+<path d="M550 470V548" marker-end="url(#a)"/><path d="M400 608H292" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<path d="M810 608H702" marker-end="url(#a)"/><path d="M990 550V244" marker-end="url(#a)"/></g>
+
+<g fill="var(--mute)" font-size="13.5">
+<text x="283" y="42" text-anchor="middle">browse, check queue and seats</text>
+<text x="562" y="121">join queue, book, pay</text>
+<text x="345" y="187" text-anchor="middle">cache miss</text>
+<text x="562" y="272">booking needs an admission token</text>
+<text x="345" y="396" text-anchor="middle">queue, limits</text>
+<text x="785" y="396" text-anchor="middle">authorize, void</text>
+<text x="562" y="506">reserve, then confirm</text><text x="562" y="525">(short transactions)</text>
+<text x="345" y="599" text-anchor="middle">replicates</text>
+<text x="756" y="599" text-anchor="middle">clean up</text>
+<text x="980" y="500" text-anchor="end">settle or void</text></g>
+
+<g fill="var(--bg)" stroke="currentColor" stroke-width="1.4">
+<rect x="400" y="20" width="300" height="64" rx="8"/>
+<rect x="40" y="150" width="250" height="92" rx="8" stroke-dasharray="6 5"/>
+<rect x="400" y="150" width="300" height="92" rx="8"/>
+<rect x="810" y="150" width="240" height="92" rx="8"/>
+<rect x="40" y="340" width="250" height="130" rx="8"/>
+<rect x="400" y="340" width="300" height="130" rx="8"/>
+<rect x="40" y="550" width="250" height="116" rx="8" stroke-dasharray="6 5"/>
+<rect x="810" y="550" width="240" height="116" rx="8"/></g>
+<rect x="400" y="550" width="300" height="116" rx="8" fill="var(--teal)"/>
+
+<g fill="currentColor" font-size="16" font-weight="600">
+<text x="550" y="47" text-anchor="middle">Buyers worldwide</text>
+<text x="56" y="178">CDN</text><text x="416" y="178">Load balancer</text><text x="826" y="178">Payment provider</text>
+<text x="56" y="368">Redis waiting room</text><text x="416" y="368">Stateless API</text>
+<text x="56" y="578">Standby database</text><text x="826" y="578">Recovery worker</text>
+<text x="416" y="578" fill="var(--on)">Postgres primary</text></g>
+<g fill="currentColor">
+<text x="550" y="69" text-anchor="middle">React + TypeScript app</text>
+<text x="56" y="202">App files, cached availability</text><text x="56" y="223">and the "now serving" number</text>
+<text x="416" y="202">Spreads traffic, skips dead servers</text><text x="416" y="223">nginx here, managed in production</text>
+<text x="826" y="202">Outside our system</text><text x="826" y="223">Simulated in this build</text>
+<text x="56" y="394">Hands out queue numbers</text><text x="56" y="415">Rate limits</text><text x="56" y="436">Availability cache (1 second)</text>
+<text x="416" y="394">Admit, reserve, pay, confirm</text>
+<text x="56" y="604">Another zone, takes over</text><text x="56" y="625">if the primary fails</text><text x="56" y="646">Synchronous, keeps every sale</text>
+<text x="826" y="604">Finishes payments cut off</text><text x="826" y="625">by a crash</text><text x="826" y="646">Releases expired holds</text></g>
+<g fill="var(--on)"><text x="416" y="604">Tickets, bookings, payments</text><text x="416" y="625">Row locks decide every sale</text><text x="416" y="646">Can be split by event as load grows</text></g>
+<g fill="var(--tint)" stroke="currentColor"><rect x="416" y="414" width="82" height="38" rx="6"/><rect x="509" y="414" width="82" height="38" rx="6"/><rect x="602" y="414" width="82" height="38" rx="6"/></g>
+<g fill="currentColor" text-anchor="middle"><text x="457" y="438">Server 1</text><text x="550" y="438">Server 2</text><text x="643" y="438">Server 3</text></g>
+<rect x="20" y="714" width="1050" height="52" rx="8" fill="none" stroke="var(--rule)"/>
+<text x="40" y="745" fill="currentColor"><tspan font-weight="600">Across every service:</tspan> structured logs, request IDs, metrics and health checks</text>
+</svg></div>
+<figcaption>Solid boxes are planned for the code. Dashed boxes and lines are production infrastructure that the README will describe. If Redis fails, queue order is lost, but Postgres still prevents double-booking. A further database copy in a second region covers the loss of the whole home region.</figcaption></figure></section>
+
+<section><h2>Three buyers want the last two VIP tickets</h2>
+<figure><div class="scroll" tabindex="0" role="region" aria-label="Booking race, scrollable">
+<svg viewBox="0 0 1090 310" role="img" aria-label="Buyer A locks ticket VIP-19. Buyer B skips the locked row and takes VIP-20. Buyer C finds no unlocked ticket and gets a 409 response.">
+<g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M240 55H708" marker-end="url(#a)"/><path d="M240 155H708" marker-end="url(#a)"/><path d="M240 255H708" stroke-dasharray="6 5" marker-end="url(#a)"/></g>
+<g fill="var(--bg)" stroke="currentColor" stroke-width="1.4"><rect x="20" y="20" width="220" height="70" rx="8"/><rect x="20" y="120" width="220" height="70" rx="8"/><rect x="20" y="220" width="220" height="70" rx="8"/><rect x="710" y="220" width="360" height="70" rx="8" stroke-dasharray="6 5"/></g>
+<g fill="var(--teal)"><rect x="710" y="20" width="360" height="70" rx="8"/><rect x="710" y="120" width="360" height="70" rx="8"/></g>
+<g font-size="16" font-weight="600" fill="currentColor"><text x="40" y="50">Buyer A</text><text x="40" y="150">Buyer B</text><text x="40" y="250">Buyer C</text><text x="730" y="250">No ticket available</text></g>
+<g font-size="16" font-weight="600" fill="var(--on)"><text x="730" y="50">VIP-19</text><text x="730" y="150">VIP-20</text></g>
+<g fill="currentColor"><text x="40" y="72">Handled by server 1</text><text x="40" y="172">Handled by server 2</text><text x="40" y="272">Handled by server 3</text><text x="730" y="272">409 response with current availability</text></g>
+<g fill="var(--on)"><text x="730" y="72">Held for buyer A for 5 minutes</text><text x="730" y="172">Held for buyer B for 5 minutes</text></g>
+<g fill="var(--mute)" text-anchor="middle"><text x="475" y="45">locks the first free row</text><text x="475" y="145">skips VIP-19 because it is locked, takes the next row</text><text x="475" y="245">both rows are locked or held</text></g>
+</svg></div>
+<figcaption>The lock lives in Postgres, so it works no matter which server handles each buyer. The query is <code>SELECT … FOR UPDATE SKIP LOCKED</code>, and nobody waits behind anyone else.</figcaption></figure></section>
+
+<section><h2>A ticket is sold only while its hold is still valid</h2>
+<figure><div class="scroll" tabindex="0" role="region" aria-label="Ticket states, scrollable">
+<svg viewBox="0 0 1090 250" role="img" aria-label="A ticket moves from available to held to sold. An expired or cancelled hold returns it to available. A declined payment keeps the hold.">
+<g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M240 105H428" marker-end="url(#a)"/><path d="M650 105H848" marker-end="url(#a)"/><path d="M540 140V205H130V142" marker-end="url(#a)"/><path d="M490 70V32H590V68" marker-end="url(#a)"/></g>
+<g fill="var(--bg)" stroke="currentColor" stroke-width="1.4"><rect x="20" y="70" width="220" height="70" rx="8"/><rect x="430" y="70" width="220" height="70" rx="8"/></g><rect x="850" y="70" width="220" height="70" rx="8" fill="var(--teal)"/>
+<g font-size="16" font-weight="600" fill="currentColor" text-anchor="middle"><text x="130" y="111">Available</text><text x="540" y="100">Held</text><text x="960" y="111" fill="var(--on)">Sold</text></g>
+<text x="540" y="122" text-anchor="middle" fill="currentColor">5-minute countdown</text>
+<g fill="var(--mute)" text-anchor="middle"><text x="334" y="95">buyer reserves</text><text x="749" y="95">payment authorized</text><text x="335" y="228">hold expires or buyer cancels</text></g><text x="602" y="46" fill="var(--mute)">payment declined, buyer can retry</text>
+</svg></div>
+<figcaption>If payment succeeds after the hold was lost to someone else, the confirm step matches no tickets and the payment is voided. The late buyer isn't charged, and the ticket isn't sold twice.</figcaption></figure></section>
+</body></html>
