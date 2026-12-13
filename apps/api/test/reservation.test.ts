@@ -64,7 +64,9 @@ test('buyers of several tickets get all of them or none', async () => {
 
 test('20 copies of the same request create one booking', async () => {
   const eventId = await newEvent(server, { GA: 100 });
-  const [a, b] = await Promise.all(servers.map((s) => admittedBuyer(s, eventId, `impatient-${eventId}`)));
+  const [a, b] = await Promise.all(
+    servers.map((s) => admittedBuyer(s, eventId, `impatient-${eventId}`)),
+  );
   const key = randomUUID();
 
   const responses = await Promise.all(
