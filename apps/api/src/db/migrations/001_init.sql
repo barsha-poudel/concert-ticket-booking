@@ -69,8 +69,10 @@ CREATE TABLE tickets (
   )
 );
 
--- Used to claim tickets. Sold rows leave the index, so it shrinks as the event sells out.
-CREATE INDEX tickets_claim_idx ON tickets (event_id, tier_code, number) WHERE status <> 'sold';
+-- Used to claim tickets: free ones first, then expired holds. Each index contains only rows in that
+-- state, so claiming stays fast for a stadium and gets cheaper as the event sells out.
+CREATE INDEX tickets_free_idx ON tickets (event_id, tier_code, number) WHERE status = 'available';
+CREATE INDEX tickets_held_idx ON tickets (event_id, tier_code, hold_expires_at) WHERE status = 'held';
 CREATE INDEX tickets_booking_idx ON tickets (event_id, booking_id) WHERE booking_id IS NOT NULL;
 
 -- One row per payment attempt. The id doubles as the idempotency key at the payment provider.

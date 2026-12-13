@@ -6,7 +6,6 @@ import {
   ticketLabel,
 } from '@tickets/shared';
 import type { Queryable, Tx } from '../db/pool.ts';
-import { IS_CLAIMABLE } from './eventRepository.ts';
 
 /** Bookings are addressed by event first, because the event decides which database holds them. */
 export interface BookingRef {
@@ -71,7 +70,8 @@ export async function insertBooking(tx: Tx, booking: NewBooking): Promise<boolea
  *  - After taking a lock, Postgres checks the WHERE clause again against the latest committed
  *    row. A ticket sold a moment ago is therefore dropped, never claimed twice.
  *
- * MATERIALIZED makes sure the locking query runs exactly once.
+ * Free tickets are taken first, then tickets whose hold ran out. They are separate queries so that
+ * each one reads just the rows it needs from its own index, however large the event is.
  *
  * Returns how many tickets were claimed, which can be fewer than requested. The caller must then
  * roll back. A competing transaction may roll back too, so a shortage can occasionally be
@@ -79,15 +79,30 @@ export async function insertBooking(tx: Tx, booking: NewBooking): Promise<boolea
  */
 export async function claimTickets(
   tx: Tx,
-  { eventId, bookingId }: BookingRef,
+  ref: BookingRef,
   tier: TierCode,
   quantity: number,
 ): Promise<number> {
+  const free = await claimWhere(tx, ref, tier, quantity, FREE);
+  if (free === quantity) return free;
+  return free + (await claimWhere(tx, ref, tier, quantity - free, EXPIRED_HOLD));
+}
+
+const FREE = `status = 'available' ORDER BY number`;
+const EXPIRED_HOLD = `status = 'held' AND hold_expires_at <= now() ORDER BY hold_expires_at`;
+
+async function claimWhere(
+  tx: Tx,
+  { eventId, bookingId }: BookingRef,
+  tier: TierCode,
+  quantity: number,
+  source: typeof FREE | typeof EXPIRED_HOLD,
+): Promise<number> {
+  // MATERIALIZED makes sure the locking query runs exactly once.
   const { rowCount } = await tx.query(
     `WITH picked AS MATERIALIZED (
        SELECT number FROM tickets
-       WHERE event_id = $1 AND tier_code = $2 AND status <> 'sold' AND ${IS_CLAIMABLE}
-       ORDER BY number
+       WHERE event_id = $1 AND tier_code = $2 AND ${source}
        LIMIT $3
        FOR UPDATE SKIP LOCKED
      )

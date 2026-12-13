@@ -5,7 +5,7 @@ import { AppError } from '../errors.ts';
 import { metrics } from '../lib/metrics.ts';
 import type { BookingRef } from '../repositories/bookingRepository.ts';
 import * as bookings from '../repositories/bookingRepository.ts';
-import { findEvents, findPrices } from '../repositories/eventRepository.ts';
+import { findPrices } from '../repositories/eventRepository.ts';
 
 export interface ReserveInput {
   eventId: string;
@@ -60,13 +60,13 @@ export class BookingService {
         const claimed = await bookings.claimTickets(tx, ref, tier, quantity);
         if (claimed < quantity) short.push({ tier, requested: quantity, available: claimed });
       }
-      // Throwing rolls everything back, including tiers that did have enough tickets.
-      if (short.length > 0) throw new TicketShortage(short);
+      if (short.length > 0) {
+        metrics.bookings.inc({ outcome: 'shortage' });
+        const details: ShortageDetails = { shortages: short };
+        // Throwing rolls everything back, including tiers that did have enough tickets.
+        throw new AppError('NOT_ENOUGH_TICKETS', 'Not enough tickets left', details);
+      }
       return ref;
-    }).catch(async (error) => {
-      if (!(error instanceof TicketShortage)) throw error;
-      metrics.bookings.inc({ outcome: 'shortage' });
-      throw await this.#describeShortage(eventId, error.shortages);
     });
 
     if (created) {
@@ -121,29 +121,6 @@ export class BookingService {
       metrics.bookings.inc({ outcome: 'expired' }, expired.length);
       return expired.length;
     });
-  }
-
-  async #describeShortage(eventId: string, shortages: ShortageDetails['shortages']) {
-    const [event] = await findEvents(this.#pool, eventId);
-    const details: ShortageDetails = {
-      shortages: shortages.map((shortage) => {
-        const tier = event?.tiers.find((t) => t.code === shortage.tier);
-        // Never report enough tickets in the same breath as a shortage (see claimTickets).
-        const available = Math.min(tier?.available ?? 0, shortage.requested - 1);
-        return { ...shortage, available };
-      }),
-    };
-    return new AppError('NOT_ENOUGH_TICKETS', 'Not enough tickets left', details);
-  }
-}
-
-/** Internal signal that rolls the reservation back. Callers see NOT_ENOUGH_TICKETS. */
-class TicketShortage extends Error {
-  readonly shortages: ShortageDetails['shortages'];
-
-  constructor(shortages: ShortageDetails['shortages']) {
-    super('Not enough tickets');
-    this.shortages = shortages;
   }
 }
 
