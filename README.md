@@ -1,7 +1,11 @@
 # Concert ticket booking
 
-Book VIP ($100), Front Row ($50) and General Admission ($10) tickets for one concert, without ever
+Find a concert and book VIP ($100), Front Row ($50) and General Admission ($10) tickets, without ever
 selling the same ticket twice.
+
+| Concerts | Tickets |
+|---|---|
+| ![Home page with a featured concert and a grid of upcoming ones](docs/screenshots/home.jpg) | ![Event page with a venue map and ticket quantities](docs/screenshots/event.jpg) |
 
 React + TypeScript, Node.js + TypeScript, Postgres and Redis. The design targets 1M daily users,
 50,000 at once, 99.99% availability and a booking p95 under 500 ms. [What is built and what is
@@ -33,9 +37,9 @@ The scripts need Node 24 and pnpm (`pnpm install` first).
 
 | Try this | How |
 |---|---|
-| Two people, one ticket | `pnpm db:reset --vip 1`, open two tabs, pick a different person in each ("Booking as"), and reserve the VIP ticket in both |
-| The waiting room | `pnpm demo:crowd`, then reserve a ticket in the browser |
-| Declined card, or a bank that does not answer | Choose the outcome on the payment screen |
+| Two people, one ticket | `pnpm db:reset --vip 1`, open Paper Comets in two tabs, pick a different person in each ("Booking as"), and reserve the VIP ticket in both |
+| The waiting room | `pnpm demo:crowd`, then reserve a Paper Comets ticket in the browser |
+| Declined card, or a bank that does not answer | Choose a test card at checkout |
 | 1,000 buyers at the same instant | `pnpm demo:race` |
 | Outages | `pnpm demo:failures` stops Redis, the API servers and Postgres in turn |
 
@@ -166,12 +170,12 @@ A timeout is not treated as a failure, because the payment may have gone through
 | Locks in Postgres instead of Redis | Ticket, booking and payment change in one transaction. A Redis lock can expire while its owner is still working. | The primary limits write throughput, so admission is paced. |
 | `SKIP LOCKED` instead of waiting | Fast answers and no deadlocks. | A buyer can be told "sold out" just before another booking rolls back. That means a retry, never an oversell. |
 | Hold, then pay | Nobody loses a ticket while typing card details, and no lock is held during a payment. | Held tickets look unavailable for up to 5 minutes. |
-| The system assigns tickets | Matches "quantity per tier" in the brief. | Buyers cannot pick a seat. The schema already supports it. |
+| The system assigns tickets, best spots first | Matches "quantity per tier" in the brief. | The map adds a ticket from a section, not an exact seat. The schema already supports picking one. |
 | Polling every 5 seconds instead of WebSockets | Cacheable, simple, and works behind any proxy. | Counts can be a few seconds old. They are only a hint. |
 | One service and a worker, not microservices | Reserving stays a single local transaction. | The parts scale and deploy together. |
 | Handwritten SQL instead of an ORM | The locking is the heart of this system and should be visible. | More code for simple queries. |
 | Waiting room fails open, with a low limit | A Redis outage should not stop sales. | Queue order is lost during the outage. |
-| `event_id` first in every booking key and URL | An event can move to its own database without changing the API. | Slightly longer keys. |
+| `event_id` first in every booking key and URL | An event can move to its own database without changing the API. | Slightly longer keys. "My tickets" spans events, so after sharding it needs its own copy of the data, kept per user. |
 
 ## Scale, availability and performance
 
@@ -246,7 +250,7 @@ regions, tracing, alerting.
 - **API tests** run against real Postgres and Redis, with two separate server instances. They cover
   races, idempotency, expiry, payment failures at each step, and the waiting room. I also broke the
   code on purpose in five ways, such as removing the row lock, to confirm that the tests notice.
-- **Browser tests** cover the whole purchase, two people racing for the last ticket, a declined card,
+- **Browser tests** cover search, the map, "My tickets", the whole purchase, two people racing for the last ticket, a declined card,
   a bank timeout, an expired hold, the waiting room and a lost response.
 - **Failure drills** (`pnpm demo:failures`) break the running stack.
 
@@ -282,8 +286,14 @@ retries elsewhere instead of blacklisting.
 - **Bots** can take several places in line under different names. Production needs bot protection at
   the CDN, sign-in before queueing, and a ticket limit per account.
 - **The ticket map** loads every ticket. A stadium would need it split by section.
+- **Search** runs in the browser, which is fine for a handful of concerts. Thousands would need a
+  search endpoint and pages.
+- **QR codes** hold the booking and ticket number and are not signed. Entry scanners would need a
+  signed or rotating code.
 - **The payment simulator** forgets its payments when it restarts.
 - **Scaling in under Compose** can cause a rare `502`, because Docker keeps a stopping container in
   DNS. The web app retries it. Production load balancers stop sending traffic first.
 - **Refunds and e-mails** are not included. E-mails would be sent from an outbox table written in the
   same transaction as the confirmation.
+
+Artists and venues are fictional. [Photo credits](apps/web/public/photos/CREDITS.md).
