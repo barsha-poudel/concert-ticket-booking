@@ -1,0 +1,45 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-cobalt: #2338e0;
+  --color-cobalt-deep: #1727a8;
+  --color-tint: #eef0ff;
+  --color-tomato: #ff5136;
+  --color-alert: #b8270f;
+  --color-ink: #14162b;
+  --color-mute: #5b5f7a;
+  --color-rule: #d9dbe8;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-stretch: 112%;
+    text-wrap: balance;
+  }
+  button,
+  select,
+  label:has(input) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-cobalt;
+  }
+  .on-cobalt :focus-visible {
+    @apply outline-white;
+  }
+}
+
+@utility poster {
+  font-stretch: 125%;
+  @apply font-extrabold leading-[0.92] tracking-tight;
+}
