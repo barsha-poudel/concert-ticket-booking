@@ -101,6 +101,8 @@ export const api = {
       body: { items },
       signal,
     }),
+  myBookings: (userId: string) =>
+    request<{ bookings: BookingDetails[] }>('/bookings', { userId }).then((r) => r.bookings),
   booking: ({ eventId, bookingId }: BookingRef, userId: string) =>
     request<BookingDetails>(`${event(eventId)}/bookings/${bookingId}`, { userId }),
   pay: ({ eventId, bookingId }: BookingRef, userId: string, simulate: PaymentSimulation) =>

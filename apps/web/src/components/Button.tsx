@@ -1,22 +1,16 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-const STYLES = {
+export const buttonStyle = {
   primary:
-    'bg-cobalt text-white hover:bg-cobalt-deep disabled:bg-rule disabled:text-mute disabled:hover:bg-rule',
-  quiet: 'text-cobalt underline underline-offset-4 hover:text-cobalt-deep disabled:text-mute',
+    'inline-flex min-h-12 items-center justify-center rounded-md bg-brand px-6 font-bold text-white transition-colors hover:bg-brand-dark disabled:bg-rule disabled:text-mute',
+  quiet:
+    'inline-flex min-h-11 items-center justify-center rounded-md border border-rule bg-white px-5 font-semibold text-ink transition-colors hover:border-ink disabled:text-mute disabled:hover:border-rule',
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: keyof typeof STYLES;
+  variant?: keyof typeof buttonStyle;
 }
 
 export function Button({ variant = 'primary', className = '', ...props }: Props) {
-  const padding = variant === 'primary' ? 'px-6' : '';
-  return (
-    <button
-      type="button"
-      className={`min-h-12 rounded-lg font-semibold transition-colors ${padding} ${STYLES[variant]} ${className}`}
-      {...props}
-    />
-  );
+  return <button type="button" className={`${buttonStyle[variant]} ${className}`} {...props} />;
 }

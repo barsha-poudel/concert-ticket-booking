@@ -11,10 +11,10 @@ export function Notice({ tone = 'info', title, children }: Props) {
   return (
     <div
       role={problem ? 'alert' : 'status'}
-      className={`rounded-lg px-4 py-3 ${problem ? 'bg-[#ffece8] text-alert' : 'bg-tint'}`}
+      className={`rounded-md px-4 py-3 ${problem ? 'bg-[#fdecea] text-alert' : 'bg-[#e8f0fd]'}`}
     >
-      <p className="font-semibold">{title}</p>
-      {children && <div className="mt-1 text-ink">{children}</div>}
+      <p className="font-bold">{title}</p>
+      {children && <div className="mt-0.5 text-ink">{children}</div>}
     </div>
   );
 }

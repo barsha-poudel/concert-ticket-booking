@@ -1,76 +1,69 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { api } from './api/client.ts';
-import { Button } from './components/Button.tsx';
-import { EventHeader } from './components/EventHeader.tsx';
-import { Notice } from './components/Notice.tsx';
+import type { EventDetails } from '@tickets/shared';
+import { type ComponentType, useEffect } from 'react';
+import { BrowserRouter, Link, Route, Routes, useLocation, useParams } from 'react-router';
+import { useEvents } from './api/queries.ts';
+import { buttonStyle } from './components/Button.tsx';
+import { PageTitle } from './components/PageTitle.tsx';
+import { SiteHeader } from './components/SiteHeader.tsx';
 import { BookingPage } from './features/booking/BookingPage.tsx';
-import { CatalogPage } from './features/catalog/CatalogPage.tsx';
-import { loadUserId, saveUserId } from './lib/session.ts';
-
-const bookingInUrl = () => new URLSearchParams(location.search).get('booking');
+import { EventPage } from './features/event/EventPage.tsx';
+import { HomePage } from './features/home/HomePage.tsx';
+import { MyTicketsPage } from './features/tickets/MyTicketsPage.tsx';
+import { UserProvider, useUser } from './lib/user.tsx';
 
 export function App() {
-  const [userId, setUserId] = useState(loadUserId);
-  const [bookingId, setBookingId] = useState(bookingInUrl);
-  const queryClient = useQueryClient();
-  const events = useQuery({ queryKey: ['events'], queryFn: api.events, refetchInterval: 5000 });
-
-  // Kept in the URL, so refreshing the page returns to the booking and its countdown.
-  const openBooking = (id: string | null) => {
-    history.replaceState(null, '', id ? `?booking=${id}` : location.pathname);
-    setBookingId(id);
-    queryClient.invalidateQueries({ queryKey: ['events'] });
-    window.scrollTo(0, 0);
-  };
-
-  const event = events.data?.[0];
-  if (!event) {
-    return (
-      <main className="mx-auto max-w-xl px-4 py-20">
-        {events.isError ? (
-          <Notice tone="problem" title="We could not load the event">
-            <p>{events.error.message}</p>
-            <Button variant="quiet" onClick={() => events.refetch()}>
-              Try again
-            </Button>
-          </Notice>
-        ) : (
-          <p>{events.isPending ? 'Loading…' : 'No events are on sale right now.'}</p>
-        )}
-      </main>
-    );
-  }
-
   return (
-    <>
-      <EventHeader
-        event={event}
-        userId={userId}
-        compact={bookingId !== null}
-        onUserChange={(next) => {
-          saveUserId(next);
-          setUserId(next);
-          openBooking(null);
-        }}
-      />
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        {bookingId ? (
-          <BookingPage
-            bookingRef={{ eventId: event.id, bookingId }}
-            event={event}
-            userId={userId}
-            onDone={() => openBooking(null)}
+    <BrowserRouter>
+      <UserProvider>
+        <ScrollToTop />
+        <SiteHeader />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/tickets" element={<MyTicketsPage />} />
+          <Route path="/events/:eventId" element={<WithEvent page={EventPage} />} />
+          <Route
+            path="/events/:eventId/bookings/:bookingId"
+            element={<WithEvent page={BookingPage} />}
           />
-        ) : (
-          <CatalogPage
-            key={userId}
-            event={event}
-            userId={userId}
-            onReserved={(booking) => openBooking(booking.id)}
-          />
-        )}
-      </main>
-    </>
+          <Route path="*" element={<NotFound>This page does not exist</NotFound>} />
+        </Routes>
+      </UserProvider>
+    </BrowserRouter>
   );
+}
+
+/** Loads the event named in the URL before showing a page about it. */
+function WithEvent({ page: Page }: { page: ComponentType<{ event: EventDetails }> }) {
+  const { eventId } = useParams();
+  const { userId } = useUser();
+  const events = useEvents();
+  const event = events.data?.find((e) => e.id === eventId);
+
+  // The key starts the page over for another event or user: new selection, new place in line.
+  if (event) return <Page key={`${event.id} ${userId}`} event={event} />;
+  if (events.isPending) return <main className="page py-16">Loading…</main>;
+  return (
+    <NotFound>{events.isError ? events.error.message : 'We could not find this concert'}</NotFound>
+  );
+}
+
+function NotFound({ children }: { children: string }) {
+  return (
+    <main className="page py-20 text-center">
+      <PageTitle>{children}</PageTitle>
+      <Link to="/" className={`${buttonStyle.primary} mt-8`}>
+        See all concerts
+      </Link>
+    </main>
+  );
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again for every new page.
+  useEffect(() => {
+    // Braces matter: newer browsers return a promise here, and React would call it as a cleanup.
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
 }

@@ -3,14 +3,19 @@
 
 @theme {
   --font-sans: "Archivo Variable", system-ui, sans-serif;
-  --color-cobalt: #2338e0;
-  --color-cobalt-deep: #1727a8;
-  --color-tint: #eef0ff;
-  --color-tomato: #ff5136;
-  --color-alert: #b8270f;
-  --color-ink: #14162b;
-  --color-mute: #5b5f7a;
-  --color-rule: #d9dbe8;
+  --color-ink: #111114;
+  --color-night: #0b0b0e;
+  --color-mute: #62626c;
+  --color-rule: #e2e2e7;
+  --color-panel: #f5f5f7;
+  --color-brand: #d5105c;
+  --color-brand-dark: #b00a4a;
+  --color-alert: #b42318;
+
+  /* Ticket tiers keep the same colour on the map, in the list and at checkout. */
+  --color-vip: #b97a00;
+  --color-front: #6b3df0;
+  --color-ga: #1769e0;
 }
 
 @layer base {
@@ -20,26 +25,30 @@
   h1,
   h2,
   h3 {
-    font-stretch: 112%;
     text-wrap: balance;
   }
   button,
   select,
-  label:has(input) {
+  label:has(input[type="radio"]) {
     cursor: pointer;
   }
   button:disabled {
     cursor: not-allowed;
   }
   :focus-visible {
-    @apply outline-3 outline-offset-2 outline-cobalt;
+    @apply outline-2 outline-offset-2 outline-brand;
   }
-  .on-cobalt :focus-visible {
+  .dark-area :focus-visible {
     @apply outline-white;
   }
 }
 
-@utility poster {
-  font-stretch: 125%;
-  @apply font-extrabold leading-[0.92] tracking-tight;
+/* Condensed and heavy, like the print on a paper ticket. */
+@utility billing {
+  font-stretch: 75%;
+  @apply font-extrabold leading-[0.95];
+}
+
+@utility page {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
 }

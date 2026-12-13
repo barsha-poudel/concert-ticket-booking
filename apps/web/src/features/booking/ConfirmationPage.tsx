@@ -1,31 +1,38 @@
 import type { BookingDetails, EventDetails } from '@tickets/shared';
-import { Button } from '../../components/Button.tsx';
+import { Link } from 'react-router';
+import { buttonStyle } from '../../components/Button.tsx';
 import { PageTitle } from '../../components/PageTitle.tsx';
-import { TicketStub } from '../../components/TicketStub.tsx';
 import { formatPrice } from '../../lib/format.ts';
+import { MobileTicket } from './MobileTicket.tsx';
 
 interface Props {
   booking: BookingDetails;
   event: EventDetails;
-  onDone: () => void;
 }
 
-export function ConfirmationPage({ booking, event, onDone }: Props) {
+export function ConfirmationPage({ booking, event }: Props) {
   return (
-    <section>
-      <PageTitle>You are going to see {event.artist}</PageTitle>
-      <p className="mt-2 text-lg">
-        {formatPrice(booking.totalCents)} paid. Your booking reference is{' '}
-        <strong className="tabular-nums">{booking.id.slice(0, 8).toUpperCase()}</strong>.
-      </p>
-      <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {booking.tickets.map((label) => (
-          <TicketStub key={label} label={label} event={event} sold />
-        ))}
-      </ul>
-      <Button className="mt-10" onClick={onDone}>
-        Book more tickets
-      </Button>
-    </section>
+    <main className="min-h-[calc(100vh-4rem)] bg-panel">
+      <div className="page py-10">
+        <PageTitle>You are going to see {event.artist}</PageTitle>
+        <p className="mt-3 text-lg">
+          {formatPrice(booking.totalCents)} paid. Booking reference{' '}
+          <strong>{booking.id.slice(0, 8).toUpperCase()}</strong>.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link to="/tickets" className={buttonStyle.quiet}>
+            See all my tickets
+          </Link>
+          <Link to="/" className={buttonStyle.quiet}>
+            Find more concerts
+          </Link>
+        </div>
+        <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {booking.tickets.map((label) => (
+            <MobileTicket key={label} label={label} booking={booking} event={event} />
+          ))}
+        </ul>
+      </div>
+    </main>
   );
 }
