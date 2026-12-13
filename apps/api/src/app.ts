@@ -22,8 +22,11 @@ export interface AppDeps {
   isShuttingDown: () => boolean;
 }
 
-/** Waiting requests per connection before new work is refused. */
-const MAX_WAITING_PER_CONNECTION = 10;
+/**
+ * Requests that may wait for each database connection before new work is refused. A booking keeps a
+ * connection for roughly 10 ms, so 25 in line means about 250 ms: half of the 500 ms target.
+ */
+const MAX_WAITING_PER_CONNECTION = 25;
 
 export function createFastify(logLevel: string): FastifyInstance {
   return Fastify({

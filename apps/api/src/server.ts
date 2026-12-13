@@ -9,7 +9,9 @@ const container = await createContainer(config, app.log);
 
 let shuttingDown = false;
 await registerApp(app, { ...container, isShuttingDown: () => shuttingDown });
-await app.listen({ host: config.HOST, port: config.PORT });
+// Thousands of buyers can connect in the same second when a sale opens. With the default queue of
+// 511 connections the rest time out, which looks like a dead server to the load balancer.
+await app.listen({ host: config.HOST, port: config.PORT, backlog: 4096 });
 
 // Scale-in and deploys: report "not ready", let the load balancer notice, finish what is running.
 async function shutDown(signal: string) {

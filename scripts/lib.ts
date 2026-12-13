@@ -19,7 +19,16 @@ export async function api(path: string, { method, userId, headers, body }: Optio
     ...(body !== undefined && { body: JSON.stringify(body) }),
   });
   // biome-ignore lint/suspicious/noExplicitAny: demo scripts read whatever comes back.
-  return { status: response.status, data: (await response.json()) as any };
+  return { status: response.status, data: (await response.json().catch(() => null)) as any };
+}
+
+/** Keeps asking while the server says it is too busy, like the web app does. */
+export async function apiWithRetry(path: string, options?: Options) {
+  for (let attempt = 1; ; attempt++) {
+    const response = await api(path, options);
+    if (response.status < 500 || attempt === 10) return response;
+    await new Promise((resolve) => setTimeout(resolve, 500 + Math.random() * 1000));
+  }
 }
 
 /** Runs `work` for 0..count-1, at most `size` at a time. */
