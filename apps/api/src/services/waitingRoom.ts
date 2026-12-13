@@ -13,8 +13,12 @@ const FALLBACK_PER_SECOND = 20;
  * Optionally joins, then moves "now serving" forward at a fixed rate and returns both counters.
  * Redis runs a script without interruption, so all API instances share one queue and one pace.
  *
- * Up to one second of unused admissions is saved up. On a quiet day buyers never wait, and after
- * a pause the crowd is still not let in all at once.
+ * Admissions build up with time. While people are waiting they all count, even if nobody asked for
+ * a while, so the pace does not depend on how often clients poll. The 30 second cap avoids a flood
+ * after an outage. When the line is empty only one second is kept, enough that nobody waits on a
+ * quiet day.
+ *
+ * A number is used up once it lets its owner in. Coming back later means a new number.
  */
 const ADVANCE_QUEUE = `
   local state, userKey = KEYS[1], KEYS[2]
@@ -22,23 +26,27 @@ const ADVANCE_QUEUE = `
   local time = redis.call('TIME')
   local now = time[1] * 1000 + math.floor(time[2] / 1000)
 
+  local issued = tonumber(redis.call('HGET', state, 'issued') or 0)
+  local serving = tonumber(redis.call('HGET', state, 'serving') or 0)
+  local savedMs = issued > serving and 30000 or 1000
+
   local number = 0
   if joining then
     number = tonumber(redis.call('GET', userKey) or 0)
     if number == 0 then
-      number = redis.call('HINCRBY', state, 'issued', 1)
+      issued = redis.call('HINCRBY', state, 'issued', 1)
+      number = issued
       redis.call('SET', userKey, number, 'EX', ttl)
     end
   end
 
-  local issued = tonumber(redis.call('HGET', state, 'issued') or 0)
-  local serving = tonumber(redis.call('HGET', state, 'serving') or 0)
-  local paidUntil = math.max(tonumber(redis.call('HGET', state, 'paidUntil') or 0), now - 1000)
+  local paidUntil = math.max(tonumber(redis.call('HGET', state, 'paidUntil') or 0), now - savedMs)
   local admit = math.min(math.floor((now - paidUntil) * rate / 1000), issued - serving)
   if admit > 0 then
     serving = serving + admit
     redis.call('HSET', state, 'serving', serving, 'paidUntil', paidUntil + admit * 1000 / rate)
   end
+  if joining and number <= serving then redis.call('DEL', userKey) end
   return { number, serving, issued }
 `;
 

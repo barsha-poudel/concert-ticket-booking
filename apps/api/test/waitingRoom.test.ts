@@ -55,12 +55,34 @@ test('a crowd is let in at the configured pace, in order', async () => {
   expect(onTime.statusCode).toBe(200);
 });
 
-test('joining again keeps your place', async () => {
+test('joining again keeps your place while you wait', async () => {
   const eventId = await newEvent(server);
+  for (let i = 0; i < 30; i++) await buyer(server, eventId).joinQueue();
   const person = buyer(server, eventId);
   const first = await person.joinQueue();
+  expect(first.pass).toBeNull();
   await buyer(server, eventId).joinQueue();
   expect((await person.joinQueue()).number).toBe(first.number);
+});
+
+test('someone who already got in cannot use the old number to skip the line', async () => {
+  const eventId = await newEvent(server);
+  const person = buyer(server, eventId);
+  expect((await person.joinQueue()).pass).toBeTruthy();
+  for (let i = 0; i < 30; i++) await buyer(server, eventId).joinQueue();
+
+  expect((await person.joinQueue()).pass).toBeNull();
+});
+
+test('the line moves at full pace even if nobody checks it for a while', async () => {
+  const eventId = await newEvent(server);
+  for (let i = 0; i < 50; i++) await buyer(server, eventId).joinQueue();
+  const before = (await server.container.waitingRoom.status(eventId)).nowServing;
+
+  await new Promise((resolve) => setTimeout(resolve, 2500));
+
+  const after = (await server.container.waitingRoom.status(eventId)).nowServing;
+  expect(after - before).toBeGreaterThanOrEqual(24);
 });
 
 test('booking needs a pass that belongs to this buyer and this event', async () => {

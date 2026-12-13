@@ -4,7 +4,7 @@ import { type Pool, withTransaction } from './pool.ts';
 export const DEMO_EVENT_ID = 'paper-comets-lisbon-2027';
 
 export type Inventory = Record<TierCode, number>;
-const DEMO_INVENTORY: Inventory = { VIP: 20, FRONT_ROW: 50, GA: 500 };
+export const DEMO_INVENTORY: Inventory = { VIP: 20, FRONT_ROW: 50, GA: 500 };
 
 const TIERS: { code: TierCode; name: string; description: string; priceCents: number }[] = [
   {
