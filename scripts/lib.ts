@@ -1,5 +1,5 @@
 export const BASE_URL = process.env.BASE_URL ?? 'http://localhost:8080';
-export const EVENT_ID = 'paper-comets-lisbon-2027';
+export const EVENT_ID = 'nepathya-lisbon-2027';
 
 interface Options {
   method?: string;

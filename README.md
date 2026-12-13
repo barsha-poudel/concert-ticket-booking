@@ -37,8 +37,8 @@ The scripts need Node 24 and pnpm (`pnpm install` first).
 
 | Try this | How |
 |---|---|
-| Two people, one ticket | `pnpm db:reset --vip 1`, open Paper Comets in two tabs, pick a different person in each ("Booking as"), and reserve the VIP ticket in both |
-| The waiting room | `pnpm demo:crowd`, then reserve a Paper Comets ticket in the browser |
+| Two people, one ticket | `pnpm db:reset --vip 1`, open Nepathya in two tabs, pick a different person in each ("Booking as"), and reserve the VIP ticket in both |
+| The waiting room | `pnpm demo:crowd`, then reserve a Nepathya ticket in the browser |
 | Declined card, or a bank that does not answer | Choose a test card at checkout |
 | 1,000 buyers at the same instant | `pnpm demo:race` |
 | Outages | `pnpm demo:failures` stops Redis, the API servers and Postgres in turn |
@@ -296,4 +296,5 @@ retries elsewhere instead of blacklisting.
 - **Refunds and e-mails** are not included. E-mails would be sent from an outbox table written in the
   same transaction as the confirmation.
 
-Artists and venues are fictional. [Photo credits](apps/web/public/photos/CREDITS.md).
+The bands are real, but the concerts and venues are invented, and the bands are not involved in this
+project. The photos do not show them: [photo credits](apps/web/public/photos/CREDITS.md).

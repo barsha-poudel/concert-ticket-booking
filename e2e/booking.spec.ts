@@ -12,7 +12,7 @@ function resetEvent(...args: string[]) {
   });
 }
 
-const EVENT_ID = 'paper-comets-lisbon-2027';
+const EVENT_ID = 'nepathya-lisbon-2027';
 const EVENT_PAGE = `/events/${EVENT_ID}`;
 
 async function query(sql: string) {
@@ -60,7 +60,7 @@ test('buy tickets in several tiers', async ({ page }) => {
   await page.reload(); // The hold survives a refresh.
   await page.getByRole('button', { name: 'Pay $230' }).click();
 
-  await expect(heading(page, 'You are going to see Paper Comets')).toBeVisible();
+  await expect(heading(page, 'You are going to see Nepathya')).toBeVisible();
   await expect(page.getByText('GA-003')).toBeVisible();
 
   await page.goto(EVENT_PAGE);
@@ -72,8 +72,8 @@ test('find a concert by city, without typing the accents', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 3 })).toHaveCount(8);
 
   await page.getByRole('searchbox').fill('sao paulo');
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Neon Orchard']);
-  await page.getByRole('link', { name: 'Neon Orchard' }).click();
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['1974 AD']);
+  await page.getByRole('link', { name: '1974 AD' }).click();
   await expect(page.getByText('21:00 in São Paulo')).toBeVisible();
 });
 

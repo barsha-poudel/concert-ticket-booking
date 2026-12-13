@@ -7,7 +7,7 @@ import { SearchField } from '../../components/SiteHeader.tsx';
 import { formatDate, formatTime } from '../../lib/format.ts';
 import { EventCard } from './EventCard.tsx';
 
-const FEATURED_ID = 'paper-comets-lisbon-2027';
+const FEATURED_ID = 'nepathya-lisbon-2027';
 
 export function HomePage() {
   const events = useEvents();
@@ -84,6 +84,12 @@ export function HomePage() {
           </div>
         )}
       </div>
+      <footer className="border-rule border-t">
+        <p className="page py-6 text-sm text-mute">
+          Demo project. The bands are real, but these concerts are not, and no tickets are sold
+          here.
+        </p>
+      </footer>
     </main>
   );
 }
