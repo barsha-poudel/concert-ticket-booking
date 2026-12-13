@@ -1,6 +1,6 @@
 {
   "files": {
-    "includes": ["**", "!**/dist", "!docs/*.html", "!**/test-results", "!**/playwright-report"]
+    "includes": ["**", "!**/dist", "!docs/*.html", "!**/*.md", "!**/test-results", "!**/playwright-report"]
   },
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },

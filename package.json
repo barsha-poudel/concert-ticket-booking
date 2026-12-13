@@ -20,7 +20,8 @@
     "db:reset": "node --env-file=.env.example apps/api/src/db/reset.ts",
     "e2e": "playwright test",
     "demo:crowd": "node scripts/crowd.ts",
-    "demo:race": "node scripts/race.ts"
+    "demo:race": "node scripts/race.ts",
+    "demo:failures": "node scripts/failures.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

@@ -33,6 +33,8 @@ export function createFastify(logLevel: string): FastifyInstance {
     logger: { level: logLevel },
     bodyLimit: 16 * 1024,
     requestTimeout: 15_000,
+    // While shutting down, answer requests that still arrive normally instead of with a 503.
+    return503OnClosing: false,
     // Reuse the load balancer's id, so one request can be followed across services.
     requestIdHeader: 'x-request-id',
     genReqId: () => randomUUID(),
