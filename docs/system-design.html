@@ -69,7 +69,7 @@ svg{display:block;width:100%;height:auto;min-width:900px;font-family:Inter,syste
 <text x="56" y="202">App files, cached availability</text><text x="56" y="223">and the "now serving" number</text>
 <text x="416" y="202">Spreads traffic, skips dead servers</text><text x="416" y="223">nginx here, managed in production</text>
 <text x="826" y="202">Outside our system</text><text x="826" y="223">Simulated in this build</text>
-<text x="56" y="394">Hands out queue numbers</text><text x="56" y="415">Rate limits</text><text x="56" y="436">Availability cache (1 second)</text>
+<text x="56" y="394">Hands out queue numbers</text><text x="56" y="415">Rate limits</text><text x="56" y="436">Paces who gets in</text>
 <text x="416" y="394">Admit, reserve, pay, confirm</text>
 <text x="56" y="604">Another zone, takes over</text><text x="56" y="625">if the primary fails</text><text x="56" y="646">Synchronous, keeps every sale</text>
 <text x="826" y="604">Finishes payments cut off</text><text x="826" y="625">by a crash</text><text x="826" y="646">Releases expired holds</text></g>
@@ -79,7 +79,7 @@ svg{display:block;width:100%;height:auto;min-width:900px;font-family:Inter,syste
 <rect x="20" y="714" width="1050" height="52" rx="8" fill="none" stroke="var(--rule)"/>
 <text x="40" y="745" fill="currentColor"><tspan font-weight="600">Across every service:</tspan> structured logs, request IDs, metrics and health checks</text>
 </svg></div>
-<figcaption>Solid boxes are planned for the code. Dashed boxes and lines are production infrastructure that the README will describe. If Redis fails, queue order is lost, but Postgres still prevents double-booking. A further database copy in a second region covers the loss of the whole home region.</figcaption></figure></section>
+<figcaption>Solid boxes are built. Dashed boxes and lines are production infrastructure that the README describes. If Redis fails, queue order is lost, but Postgres still prevents double-booking. A further database copy in a second region covers the loss of the whole home region.</figcaption></figure></section>
 
 <section><h2>Three buyers want the last two VIP tickets</h2>
 <figure><div class="scroll" tabindex="0" role="region" aria-label="Booking race, scrollable">
