@@ -17,7 +17,7 @@ jobs:
       - run: pnpm typecheck
       - run: docker compose up --wait postgres redis
       - run: pnpm test
-      - run: pnpm up
+      - run: pnpm start
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
       - run: pnpm demo:race 500

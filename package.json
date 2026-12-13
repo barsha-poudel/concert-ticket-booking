@@ -7,8 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "up": "docker compose up --build --wait",
-    "down": "docker compose down",
+    "start": "docker compose up --build --wait",
+    "stop": "docker compose down",
     "infra": "docker compose up --wait postgres redis payment-sim",
     "dev": "pnpm infra && pnpm db:setup && pnpm --parallel --filter api --filter web dev",
     "db:setup": "pnpm --filter api db:setup",

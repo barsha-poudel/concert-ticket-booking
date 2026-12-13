@@ -53,7 +53,7 @@ database.
 pnpm install
 pnpm dev        # http://localhost:5173, with reload
 pnpm test       # API tests against real Postgres and Redis (needs: pnpm infra)
-pnpm e2e        # browser tests against the full stack (needs: pnpm up)
+pnpm e2e        # browser tests against the full stack (needs: pnpm start)
 pnpm lint && pnpm typecheck
 ```
 

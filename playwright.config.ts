@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-/** Runs against the full Docker Compose stack: start it first with `pnpm up`. */
+/** Runs against the full Docker Compose stack: start it first with `pnpm start`. */
 export default defineConfig({
   testDir: 'e2e',
   workers: 1, // All tests share the one demo event.
