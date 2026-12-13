@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { createFastify, registerApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { createContainer } from '../src/container.ts';
-import { type Inventory, seedEvent } from '../src/db/seed.ts';
+import { DEMO_EVENTS, type Inventory, seedEvent } from '../src/db/seed.ts';
 import type { PaymentProvider, ProviderStatus } from '../src/services/paymentProvider.ts';
 
 /** A payment provider that can misbehave on demand. */
@@ -62,7 +62,11 @@ export async function startServer(
 /** Every test gets its own event, so tests cannot affect each other's tickets. */
 export async function newEvent(server: TestServer, inventory: Partial<Inventory> = {}) {
   const eventId = `test-${randomUUID()}`;
-  await seedEvent(server.container.pool, eventId, { VIP: 1, FRONT_ROW: 1, GA: 1, ...inventory });
+  await seedEvent(server.container.pool, {
+    ...DEMO_EVENTS[0],
+    id: eventId,
+    inventory: { VIP: 1, FRONT_ROW: 1, GA: 1, ...inventory },
+  });
   return eventId;
 }
 
@@ -98,6 +102,10 @@ export function buyer(server: TestServer, eventId: string, userId = `user-${rand
     },
     cancel(bookingId: string) {
       return server.app.inject({ method: 'DELETE', url: `${url}/bookings/${bookingId}`, headers });
+    },
+    async myBookings(): Promise<BookingDetails[]> {
+      const response = await server.app.inject({ url: '/api/bookings', headers });
+      return response.json().bookings;
     },
     async booking(bookingId: string): Promise<BookingDetails> {
       const response = await server.app.inject({ url: `${url}/bookings/${bookingId}`, headers });

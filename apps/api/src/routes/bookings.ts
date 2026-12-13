@@ -30,6 +30,10 @@ export function bookingRoutes(app: FastifyInstance, deps: AppDeps): void {
     return booking;
   });
 
+  app.get('/api/bookings', async (request) => {
+    return { bookings: await bookings.listForUser(requireUser(request)) };
+  });
+
   app.get('/api/events/:eventId/bookings/:bookingId', async (request) => {
     return bookings.get(parse(bookingParams, request.params), requireUser(request));
   });

@@ -1,10 +1,11 @@
 /**
- * Puts the demo event back on sale, deleting all bookings. For demos and end-to-end tests only.
- * Example: `pnpm db:reset --vip 1` leaves a single VIP ticket to fight over.
+ * Puts all demo events back on sale, deleting every booking. For demos and browser tests only.
+ * The options change the first event, Paper Comets: `pnpm db:reset --vip 1` leaves a single VIP
+ * ticket to fight over.
  */
 import { parseArgs } from 'node:util';
 import { createPool } from './pool.ts';
-import { DEMO_INVENTORY, seedEvent } from './seed.ts';
+import { DEMO_EVENTS, seedEvent } from './seed.ts';
 
 const { DATABASE_URL, NODE_ENV, ALLOW_RESET } = process.env;
 if (!DATABASE_URL) throw new Error('DATABASE_URL is required');
@@ -20,11 +21,12 @@ const { values } = parseArgs({
 
 const pool = createPool({ DATABASE_URL, DB_POOL_MAX: 1 });
 await pool.query('TRUNCATE payments, tickets, booking_items, bookings');
+const [first, ...others] = DEMO_EVENTS;
 const inventory = {
-  VIP: Number(values.vip ?? DEMO_INVENTORY.VIP),
-  FRONT_ROW: Number(values.front ?? DEMO_INVENTORY.FRONT_ROW),
-  GA: Number(values.ga ?? DEMO_INVENTORY.GA),
+  VIP: Number(values.vip ?? first.inventory.VIP),
+  FRONT_ROW: Number(values.front ?? first.inventory.FRONT_ROW),
+  GA: Number(values.ga ?? first.inventory.GA),
 };
-await seedEvent(pool, undefined, inventory);
+for (const event of [{ ...first, inventory }, ...others]) await seedEvent(pool, event);
 await pool.end();
-console.log('Demo event is back on sale:', inventory);
+console.log(`All events are back on sale. ${first.artist}:`, inventory);

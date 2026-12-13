@@ -48,6 +48,8 @@ export async function registerApp(app: FastifyInstance, deps: AppDeps): Promise<
   const maxWaiting = (deps.pool.options.max ?? 10) * MAX_WAITING_PER_CONNECTION;
   app.addHook('onRequest', async (request, reply) => {
     reply.header('x-request-id', request.id);
+    // Nothing may be cached unless a route says so: most answers belong to one buyer.
+    reply.header('cache-control', 'no-store');
     metrics.poolWaiting.set(deps.pool.waitingCount);
     if (request.url.startsWith('/api/') && deps.pool.waitingCount >= maxWaiting) {
       metrics.shed.inc();

@@ -11,9 +11,11 @@ interface EventRow {
   id: string;
   artist: string;
   tour: string;
+  genre: string;
   venue: string;
   city: string;
   time_zone: string;
+  image_url: string;
   starts_at: Date;
   tiers: EventDetails['tiers'];
 }
@@ -36,9 +38,10 @@ export async function findEvents(db: Queryable, eventId?: string): Promise<Event
      ORDER BY e.starts_at`,
     [eventId ?? null],
   );
-  return rows.map(({ time_zone, starts_at, tiers, ...event }) => ({
+  return rows.map(({ time_zone, image_url, starts_at, tiers, ...event }) => ({
     ...event,
     timeZone: time_zone,
+    imageUrl: image_url,
     startsAt: starts_at.toISOString(),
     tiers: tiers ?? [],
   }));

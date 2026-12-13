@@ -226,47 +226,69 @@ export async function findBookingByKey(
   return rows[0] ?? null;
 }
 
+interface BookingRow {
+  id: string;
+  event_id: string;
+  status: BookingStatus;
+  total_cents: number;
+  hold_expires_at: Date;
+  seconds_left: number;
+  payment: PaymentStatus | null;
+  items: BookingDetails['items'];
+  tickets: { tier: TierCode; number: number }[] | null;
+}
+
+const SELECT_BOOKING = `
+  SELECT b.id, b.event_id, b.status, b.total_cents, b.hold_expires_at,
+         greatest(0, ceil(extract(epoch FROM b.hold_expires_at - now())))::int AS seconds_left,
+         (SELECT p.status FROM payments p
+          WHERE p.event_id = b.event_id AND p.booking_id = b.id
+          ORDER BY p.created_at DESC LIMIT 1) AS payment,
+         (SELECT json_agg(json_build_object('tier', i.tier_code, 'quantity', i.quantity,
+                                            'unitPriceCents', i.unit_price_cents)
+                          ORDER BY i.unit_price_cents DESC)
+          FROM booking_items i
+          WHERE i.event_id = b.event_id AND i.booking_id = b.id) AS items,
+         (SELECT json_agg(json_build_object('tier', t.tier_code, 'number', t.number)
+                          ORDER BY i.unit_price_cents DESC, t.number)
+          FROM tickets t
+          JOIN booking_items i USING (event_id, booking_id, tier_code)
+          WHERE t.event_id = b.event_id AND t.booking_id = b.id) AS tickets
+  FROM bookings b`;
+
 export async function findBooking(
   db: Queryable,
   { eventId, bookingId }: BookingRef,
   userId: string,
 ): Promise<BookingDetails | null> {
-  const { rows } = await db.query<{
-    status: BookingStatus;
-    total_cents: number;
-    hold_expires_at: Date;
-    seconds_left: number;
-    payment: PaymentStatus | null;
-    items: BookingDetails['items'];
-    tickets: { tier: TierCode; number: number }[] | null;
-  }>(
-    `SELECT b.status, b.total_cents, b.hold_expires_at,
-            greatest(0, ceil(extract(epoch FROM b.hold_expires_at - now())))::int AS seconds_left,
-            (SELECT p.status FROM payments p
-             WHERE p.event_id = b.event_id AND p.booking_id = b.id
-             ORDER BY p.created_at DESC LIMIT 1) AS payment,
-            (SELECT json_agg(json_build_object('tier', i.tier_code, 'quantity', i.quantity,
-                                               'unitPriceCents', i.unit_price_cents)
-                             ORDER BY i.unit_price_cents DESC)
-             FROM booking_items i
-             WHERE i.event_id = b.event_id AND i.booking_id = b.id) AS items,
-            (SELECT json_agg(json_build_object('tier', t.tier_code, 'number', t.number)
-                             ORDER BY i.unit_price_cents DESC, t.number)
-             FROM tickets t
-             JOIN booking_items i USING (event_id, booking_id, tier_code)
-             WHERE t.event_id = b.event_id AND t.booking_id = b.id) AS tickets
-     FROM bookings b WHERE b.event_id = $1 AND b.id = $2 AND b.user_id = $3`,
+  const { rows } = await db.query<BookingRow>(
+    `${SELECT_BOOKING} WHERE b.event_id = $1 AND b.id = $2 AND b.user_id = $3`,
     [eventId, bookingId, userId],
   );
-  const row = rows[0];
-  if (!row) return null;
+  return rows[0] ? toBookingDetails(rows[0]) : null;
+}
 
+/**
+ * A buyer's paid bookings and current holds, newest first. This is the one query that spans
+ * events. Once events are sharded, it needs its own copy of the data, kept per user.
+ */
+export async function findBookingsOfUser(db: Queryable, userId: string): Promise<BookingDetails[]> {
+  const { rows } = await db.query<BookingRow>(
+    `${SELECT_BOOKING}
+     WHERE b.user_id = $1 AND b.status IN ('pending', 'confirmed')
+     ORDER BY b.created_at DESC LIMIT 50`,
+    [userId],
+  );
+  return rows.map(toBookingDetails).filter((booking) => booking.status !== 'expired');
+}
+
+function toBookingDetails(row: BookingRow): BookingDetails {
   // The worker may not have closed an expired booking yet, so report what is already true.
   const beingPaid = row.payment === 'processing' || row.payment === 'void_pending';
   const expired = row.status === 'pending' && row.seconds_left === 0 && !beingPaid;
   return {
-    id: bookingId,
-    eventId,
+    id: row.id,
+    eventId: row.event_id,
     status: expired ? 'expired' : row.status,
     items: row.items,
     tickets: expired ? [] : (row.tickets ?? []).map((t) => ticketLabel(t.tier, t.number)),

@@ -193,6 +193,19 @@ test('a booking is invisible to other users', async () => {
   expect(await stranger?.booking(booking.id)).toMatchObject({ error: { code: 'NOT_FOUND' } });
 });
 
+test('"My tickets" lists holds and paid bookings of this user only', async () => {
+  const eventId = await newEvent(server, { GA: 5 });
+  const [me, other] = await crowd(2, eventId);
+  const items = [{ tier: 'GA' as const, quantity: 1 }];
+  const reserveOne = async (person = me) => (await person?.reserve(items))?.json().id as string;
+  const [held, expired, cancelled] = [await reserveOne(), await reserveOne(), await reserveOne()];
+  await reserveOne(other);
+  await expireHold(server, expired);
+  await me?.cancel(cancelled);
+
+  expect((await me?.myBookings())?.map((b) => b.id)).toEqual([held]);
+});
+
 test('the database itself refuses a sold ticket without an owner', async () => {
   const eventId = await newEvent(server);
   const update = server.container.pool.query(

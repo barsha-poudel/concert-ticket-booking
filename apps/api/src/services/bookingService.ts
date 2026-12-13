@@ -93,6 +93,10 @@ export class BookingService {
     return booking;
   }
 
+  listForUser(userId: string): Promise<BookingDetails[]> {
+    return bookings.findBookingsOfUser(this.#pool, userId);
+  }
+
   async cancel(ref: BookingRef, userId: string): Promise<BookingDetails> {
     await withTransaction(this.#pool, async (tx) => {
       const booking = await bookings.lockBooking(tx, ref);

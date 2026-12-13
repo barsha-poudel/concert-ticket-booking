@@ -32,6 +32,8 @@ export interface EventDetails {
   id: string;
   artist: string;
   tour: string;
+  genre: string;
+  imageUrl: string;
   venue: string;
   city: string;
   /** IANA zone, so the UI can show venue time next to the buyer's local time. */
