@@ -2,6 +2,7 @@ import type {
   AdmissionPass,
   ApiErrorBody,
   BookingDetails,
+  Country,
   CreateBookingRequest,
   ErrorCode,
   EventDetails,
@@ -70,6 +71,7 @@ export interface BookingRef {
 }
 
 export const api = {
+  countries: () => request<{ countries: Country[] }>('/countries').then((r) => r.countries),
   events: () => request<{ events: EventDetails[] }>('/events').then((r) => r.events),
   tickets: (eventId: string) =>
     request<{ tickets: TicketSummary[] }>(`${event(eventId)}/tickets`).then((r) => r.tickets),

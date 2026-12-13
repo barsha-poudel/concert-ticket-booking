@@ -1,9 +1,7 @@
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router';
-import { USERS } from '../lib/session.ts';
-import { useUser } from '../lib/user.tsx';
+import { BuyerMenu } from './BuyerMenu.tsx';
 
 export function SiteHeader() {
-  const { userId, setUserId } = useUser();
   const navigate = useNavigate();
   const [params] = useSearchParams();
 
@@ -28,24 +26,7 @@ export function SiteHeader() {
           >
             My tickets
           </NavLink>
-          <label className="flex items-center gap-2 text-sm">
-            <span className="sr-only lg:not-sr-only lg:text-white/75">Booking as</span>
-            <select
-              value={userId}
-              onChange={(e) => {
-                setUserId(e.target.value);
-                // Someone else's booking page would only show an error.
-                if (location.pathname.includes('/bookings/')) navigate('/');
-              }}
-              className="min-h-10 max-w-32 rounded-md border border-white/25 bg-night px-2 font-semibold text-white sm:max-w-none"
-            >
-              {USERS.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.name} in {user.city}
-                </option>
-              ))}
-            </select>
-          </label>
+          <BuyerMenu />
         </nav>
       </div>
     </header>

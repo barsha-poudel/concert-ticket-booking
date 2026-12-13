@@ -5,6 +5,7 @@ import { Button, buttonStyle } from '../../components/Button.tsx';
 import { Notice } from '../../components/Notice.tsx';
 import { SearchField } from '../../components/SiteHeader.tsx';
 import { formatDate, formatTime } from '../../lib/format.ts';
+import { matchesSearch } from '../../lib/search.ts';
 import { EventCard } from './EventCard.tsx';
 
 const FEATURED_ID = 'nepathya-lisbon-2027';
@@ -95,12 +96,7 @@ export function HomePage() {
 }
 
 function matches(event: EventDetails, query: string): boolean {
-  // Ignores accents, so "sao paulo" finds São Paulo.
-  const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const text = plain([event.artist, event.tour, event.city, event.venue, event.genre].join(' '));
-  return plain(query)
-    .split(/\s+/)
-    .every((word) => text.includes(word));
+  return matchesSearch(query, event.artist, event.tour, event.city, event.venue, event.genre);
 }
 
 function Featured({ event }: { event: EventDetails }) {

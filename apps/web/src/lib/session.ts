@@ -1,11 +1,11 @@
 import type { AdmissionPass } from '@tickets/shared';
 
-/** Mocked users. Stored per tab, so two tabs can act as two people competing for a ticket. */
+/** Mocked users, with the country they start in. Stored per tab, so two tabs can act as two people competing for a ticket. */
 export const USERS = [
-  { id: 'ana-lisbon', name: 'Ana', city: 'Lisbon' },
-  { id: 'kenji-tokyo', name: 'Kenji', city: 'Tokyo' },
-  { id: 'priya-mumbai', name: 'Priya', city: 'Mumbai' },
-  { id: 'luis-bogota', name: 'Luis', city: 'Bogotá' },
+  { id: 'ana-lisbon', name: 'Ana', country: 'PT' },
+  { id: 'kenji-tokyo', name: 'Kenji', country: 'JP' },
+  { id: 'priya-mumbai', name: 'Priya', country: 'IN' },
+  { id: 'luis-bogota', name: 'Luis', country: 'CO' },
 ] as const;
 
 export function loadUserId(): string {
@@ -13,6 +13,14 @@ export function loadUserId(): string {
 }
 export function saveUserId(userId: string): void {
   sessionStorage.setItem('user', userId);
+}
+
+export function loadCountry(userId: string): string {
+  const home = USERS.find((user) => user.id === userId)?.country ?? USERS[0].country;
+  return sessionStorage.getItem(`country:${userId}`) ?? home;
+}
+export function saveCountry(userId: string, code: string): void {
+  sessionStorage.setItem(`country:${userId}`, code);
 }
 
 const passKey = (eventId: string, userId: string) => `pass:${eventId}:${userId}`;

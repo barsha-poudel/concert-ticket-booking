@@ -15,6 +15,8 @@ const configSchema = z.object({
   /** Must stay below the payment lease (10 s), or the worker would step in too early. */
   PAYMENT_TIMEOUT_MS: z.coerce.number().int().positive().max(8000).default(6000),
 
+  COUNTRY_API_URL: z.url().default('https://api.worldbank.org/v2/country?format=json&per_page=400'),
+
   TOKEN_SECRET: z.string().min(16),
   HOLD_SECONDS: z.coerce.number().int().positive().default(300),
   PASS_TTL_SECONDS: z.coerce.number().int().positive().default(600),

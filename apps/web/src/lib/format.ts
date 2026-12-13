@@ -13,8 +13,7 @@ export const plural = (count: number, one: string, many = `${one}s`) =>
 const format = (iso: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('en-GB', options).format(new Date(iso));
 
-/** Without a time zone this uses the buyer's own. */
-export const formatDateTime = (iso: string, timeZone?: string) =>
+export const formatDateTime = (iso: string, timeZone: string) =>
   format(iso, {
     weekday: 'short',
     day: 'numeric',
@@ -30,6 +29,9 @@ export const formatDate = (iso: string, timeZone: string) =>
 
 export const formatTime = (iso: string, timeZone: string) =>
   format(iso, { hour: '2-digit', minute: '2-digit', timeZone });
+
+export const formatDayTime = (iso: string, timeZone: string) =>
+  format(iso, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone });
 
 export const dateParts = (iso: string, timeZone: string) => ({
   month: format(iso, { month: 'short', timeZone }),

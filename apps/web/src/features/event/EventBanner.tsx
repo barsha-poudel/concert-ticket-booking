@@ -1,10 +1,10 @@
 import type { EventDetails } from '@tickets/shared';
 import { Link } from 'react-router';
+import { LocalTime } from '../../components/LocalTime.tsx';
 import { formatDateTime } from '../../lib/format.ts';
 
 export function EventBanner({ event }: { event: EventDetails }) {
   const venueTime = formatDateTime(event.startsAt, event.timeZone);
-  const localTime = formatDateTime(event.startsAt);
   return (
     <section className="dark-area relative overflow-hidden bg-night text-white">
       <img
@@ -26,7 +26,9 @@ export function EventBanner({ event }: { event: EventDetails }) {
         <p className="mt-2">
           {venueTime} in {event.city}, {event.venue}
         </p>
-        {localTime !== venueTime && <p className="text-white/80">{localTime} your time</p>}
+        <p className="text-white/80">
+          <LocalTime event={event} />
+        </p>
       </div>
     </section>
   );

@@ -6,10 +6,12 @@ import type { Pool } from './db/pool.ts';
 import { AppError, isDatabaseUnavailable } from './errors.ts';
 import { metrics } from './lib/metrics.ts';
 import { bookingRoutes } from './routes/bookings.ts';
+import { countryRoutes } from './routes/countries.ts';
 import { eventRoutes } from './routes/events.ts';
 import { operationsRoutes } from './routes/operations.ts';
 import { queueRoutes } from './routes/queue.ts';
 import type { BookingService } from './services/bookingService.ts';
+import type { CountryDirectory } from './services/countryDirectory.ts';
 import type { PaymentService } from './services/paymentService.ts';
 import type { WaitingRoom } from './services/waitingRoom.ts';
 
@@ -18,6 +20,7 @@ export interface AppDeps {
   bookings: BookingService;
   payments: PaymentService;
   waitingRoom: WaitingRoom;
+  countries: CountryDirectory;
   rateLimit: (action: string, userId: string) => Promise<void>;
   isShuttingDown: () => boolean;
 }
@@ -87,6 +90,7 @@ export async function registerApp(app: FastifyInstance, deps: AppDeps): Promise<
     throw new AppError('NOT_FOUND', 'No such endpoint');
   });
 
+  countryRoutes(app, deps);
   eventRoutes(app, deps);
   queueRoutes(app, deps);
   bookingRoutes(app, deps);

@@ -1,5 +1,6 @@
 import type { EventDetails } from '@tickets/shared';
 import { Link } from 'react-router';
+import { LocalTime } from '../../components/LocalTime.tsx';
 import { dateParts, formatPrice, formatTime, plural } from '../../lib/format.ts';
 
 export function EventCard({ event }: { event: EventDetails }) {
@@ -35,7 +36,10 @@ export function EventCard({ event }: { event: EventDetails }) {
       <p className="mt-1">
         {event.venue}, {event.city}
       </p>
-      <p className="text-mute">Starts {formatTime(event.startsAt, event.timeZone)}</p>
+      <p className="text-mute">
+        Starts {formatTime(event.startsAt, event.timeZone)}
+        <LocalTime event={event} short />
+      </p>
       <p className="mt-2 font-bold">
         {left === 0 ? (
           <span className="text-mute">Sold out</span>

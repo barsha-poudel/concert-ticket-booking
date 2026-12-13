@@ -6,6 +6,9 @@ const REFRESH_MS = 5000;
 export const useEvents = () =>
   useQuery({ queryKey: ['events'], queryFn: api.events, refetchInterval: REFRESH_MS });
 
+export const useCountries = () =>
+  useQuery({ queryKey: ['countries'], queryFn: api.countries, staleTime: Infinity });
+
 export const useTickets = (eventId: string) =>
   useQuery({
     queryKey: ['tickets', eventId],

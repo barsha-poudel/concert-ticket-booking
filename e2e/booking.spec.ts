@@ -23,10 +23,18 @@ async function query(sql: string) {
   return rows;
 }
 
+async function switchBuyer(page: Page, name: string) {
+  await page.getByRole('button', { name: /^Booking as/ }).click();
+  const people = page.getByRole('group', { name: 'Booking as' });
+  await people.locator('label', { hasText: name }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: `Booking as ${name}` })).toBeVisible();
+}
+
 async function openAs(browser: Browser, user: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto(EVENT_PAGE);
-  await page.getByLabel('Booking as').selectOption({ label: user });
+  await switchBuyer(page, user);
   return page;
 }
 
@@ -46,7 +54,6 @@ test('buy tickets in several tiers', async ({ page }) => {
   await page.getByRole('link', { name: 'Find tickets' }).click();
   await expect(page.getByText('20 of 20 left')).toBeVisible();
   await expect(page.getByText('19:30 in Lisbon')).toBeVisible();
-  await expect(page.getByText('03:30 your time')).toBeVisible(); // Tokyo, the next day
 
   await add(page, 'VIP', 2);
   await add(page, 'General Admission', 3);
@@ -79,6 +86,20 @@ test('find a concert by city, without typing the accents', async ({ page }) => {
   await expect(page.getByText('21:00 in São Paulo')).toBeVisible();
 });
 
+test('a buyer from any country sees concert times in their own time', async ({ page }) => {
+  await page.goto(EVENT_PAGE);
+  await expect(page.getByText('19:30 in Lisbon')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Booking as Ana, Portugal' }).click();
+  await page.getByLabel('Country', { exact: true }).fill('nepal');
+  await page.getByRole('radio', { name: 'Nepal' }).press('Space');
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Sun, 23 May 2027, 00:15 in Nepal')).toBeVisible();
+
+  await page.reload(); // The choice is remembered.
+  await expect(page.getByRole('button', { name: 'Booking as Ana, Nepal' })).toBeVisible();
+});
+
 test('add tickets from the map, hold them, and pay later from "My tickets"', async ({ page }) => {
   await page.goto(EVENT_PAGE);
   const section = page.getByRole('button', { name: 'Add a VIP ticket from the map' });
@@ -97,16 +118,13 @@ test('add tickets from the map, hold them, and pay later from "My tickets"', asy
   await expect(page.getByText('2 tickets: VIP-001, VIP-002')).toBeVisible();
 
   // Nobody else sees them.
-  await page.getByLabel('Booking as').selectOption({ label: 'Kenji in Tokyo' });
+  await switchBuyer(page, 'Kenji');
   await expect(page.getByText('No tickets yet')).toBeVisible();
 });
 
 test('two people want the last VIP ticket', async ({ browser }) => {
   resetEvent('--vip', '1');
-  const [ana, kenji] = [
-    await openAs(browser, 'Ana in Lisbon'),
-    await openAs(browser, 'Kenji in Tokyo'),
-  ];
+  const [ana, kenji] = [await openAs(browser, 'Ana'), await openAs(browser, 'Kenji')];
   for (const page of [ana, kenji]) {
     await expect(page.getByText('Only 1 of 1 left')).toBeVisible();
     await add(page, 'VIP', 1);

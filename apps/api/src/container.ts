@@ -4,6 +4,7 @@ import type { Logger } from './lib/logger.ts';
 import { createRedis } from './lib/redis.ts';
 import { TokenSigner } from './lib/tokens.ts';
 import { BookingService } from './services/bookingService.ts';
+import { CountryDirectory, worldBankCapitals } from './services/countryDirectory.ts';
 import { HttpPaymentProvider, type PaymentProvider } from './services/paymentProvider.ts';
 import { PaymentService } from './services/paymentService.ts';
 import { createRateLimiter } from './services/rateLimiter.ts';
@@ -27,6 +28,7 @@ export async function createContainer(config: Config, log: Logger, provider?: Pa
       log,
     ),
     waitingRoom: new WaitingRoom(redis, new TokenSigner(config.TOKEN_SECRET), config, log),
+    countries: new CountryDirectory(worldBankCapitals(config.COUNTRY_API_URL), log),
     rateLimit: createRateLimiter(redis, RATE_LIMIT),
     async close() {
       redis.disconnect();

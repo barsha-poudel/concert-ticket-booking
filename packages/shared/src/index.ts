@@ -52,6 +52,16 @@ export interface TicketSummary {
 
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'expired';
 
+export interface Country {
+  /** Two letters, ISO 3166. */
+  code: string;
+  name: string;
+  /** Missing when the public country API could not be reached. */
+  capital: string | null;
+  /** The one most people use comes first. */
+  timeZones: string[];
+}
+
 export type PaymentStatus =
   'processing' | 'declined' | 'capture_pending' | 'captured' | 'void_pending' | 'voided';
 

@@ -41,6 +41,7 @@ The scripts need Node 24 and pnpm (`pnpm install` first).
 | The waiting room | `pnpm demo:crowd`, then reserve a Nepathya ticket in the browser |
 | Declined card, or a bank that does not answer | Choose a test card at checkout. The simulated provider, MockPay, takes about 2 seconds per payment (`PAYMENT_LATENCY_MS`) |
 | 1,000 buyers at the same instant | `pnpm demo:race` |
+| A buyer from another country | Open the menu at the top right and pick any country. Concert times are then also shown in that country's time |
 | Outages | `pnpm demo:failures` stops Redis, the API servers and Postgres in turn |
 
 `db:reset`, `demo:race`, `demo:failures` and the browser tests delete all bookings in the local
@@ -172,6 +173,7 @@ A timeout is not treated as a failure, because the payment may have gone through
 | Hold, then pay | Nobody loses a ticket while typing card details, and no lock is held during a payment. | Held tickets look unavailable for up to 5 minutes. |
 | The system assigns tickets, best spots first | Matches "quantity per tier" in the brief. | The map adds a ticket from a section, not an exact seat. The schema already supports picking one. |
 | The reservation step stays on screen for at least 1.4 s | The hold itself takes milliseconds, and an instant jump to checkout looks as if nothing was checked. | The page is slower than the API. Latency figures below are for the API. |
+| Countries come from Node's built-in data, plus capitals from the [World Bank API](https://datahelpdesk.worldbank.org/knowledgebase/articles/898590-country-api-queries) | Our server asks it at most once a day, so a slow or broken third party cannot affect the site, and it learns nothing about buyers. | Without it, capitals are missing. |
 | Polling every 5 seconds instead of WebSockets | Cacheable, simple, and works behind any proxy. | Counts can be a few seconds old. They are only a hint. |
 | One service and a worker, not microservices | Reserving stays a single local transaction. | The parts scale and deploy together. |
 | Handwritten SQL instead of an ORM | The locking is the heart of this system and should be visible. | More code for simple queries. |
@@ -282,6 +284,8 @@ retries elsewhere instead of blacklisting.
 
 ## Known limits
 
+- **The chosen country** only changes how times are shown. It is kept in the browser tab, not stored
+  with the booking.
 - **Users are mocked**, as the brief allows. `X-User-Id` is trusted, so anyone can claim to be anyone.
   With real accounts, `requireUser` would read a verified session.
 - **Bots** can take several places in line under different names. Production needs bot protection at
@@ -298,4 +302,4 @@ retries elsewhere instead of blacklisting.
   same transaction as the confirmation.
 
 The bands are real, but the concerts and venues are invented, and the bands are not involved in this
-project. The photos do not show them: [photo credits](apps/web/public/photos/CREDITS.md).
+project. The photos do not show them: [photo credits](apps/web/public/photos/CREDITS.md). Capital cities: World Bank, CC BY 4.0.
