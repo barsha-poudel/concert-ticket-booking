@@ -1,0 +1,12 @@
+{
+  "name": "payment-sim",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "fastify": "^5.12.9"
+  }
+}

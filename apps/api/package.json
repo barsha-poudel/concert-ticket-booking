@@ -1,0 +1,24 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file=../../.env.example src/server.ts & node --watch --env-file=../../.env.example src/worker.ts",
+    "db:setup": "node --env-file=../../.env.example src/db/setup.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/helmet": "^13.2.1",
+    "@tickets/shared": "workspace:*",
+    "fastify": "^5.12.9",
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1",
+    "prom-client": "^15.1.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "vitest": "^5.1.2"
+  }
+}

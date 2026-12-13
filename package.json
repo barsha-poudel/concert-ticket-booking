@@ -1,0 +1,26 @@
+{
+  "name": "concert-ticket-booking",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "up": "docker compose up --build --wait",
+    "down": "docker compose down",
+    "infra": "docker compose up --wait postgres redis payment-sim",
+    "dev": "pnpm infra && pnpm db:setup && pnpm --parallel --filter api --filter web dev",
+    "db:setup": "pnpm --filter api db:setup",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm --filter web build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
