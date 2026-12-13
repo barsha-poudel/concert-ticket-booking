@@ -14,13 +14,20 @@
     "db:setup": "pnpm --filter api db:setup",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p e2e",
     "test": "pnpm -r test",
-    "build": "pnpm --filter web build"
+    "build": "pnpm --filter web build",
+    "db:reset": "node --env-file=.env.example apps/api/src/db/reset.ts",
+    "e2e": "playwright test",
+    "demo:crowd": "node scripts/crowd.ts",
+    "demo:race": "node scripts/race.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
     "typescript": "^7.0.2"
   }
 }
