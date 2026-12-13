@@ -16,6 +16,18 @@
   --color-vip: #b97a00;
   --color-front: #6b3df0;
   --color-ga: #1769e0;
+
+  --animate-draw: draw 400ms 100ms ease-out backwards;
+  @keyframes draw {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
 }
 
 @layer base {

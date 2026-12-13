@@ -52,13 +52,15 @@ test('buy tickets in several tiers', async ({ page }) => {
   await add(page, 'General Admission', 3);
   await expect(page.getByText('$230').first()).toBeVisible();
   await reserve(page);
-
+  await expect(page.getByText('Finding your spots')).toBeVisible();
   await expect(heading(page, 'Checkout')).toBeVisible();
   await expect(page.getByRole('timer')).toHaveText(/^(5:00|4:5\d)$/);
   await expect(page.getByText('VIP-002')).toBeVisible();
 
   await page.reload(); // The hold survives a refresh.
   await page.getByRole('button', { name: 'Pay $230' }).click();
+  await expect(page.getByText('Contacting your bank')).toBeVisible();
+  await expect(page.getByText('Payment approved')).toBeVisible();
 
   await expect(heading(page, 'You are going to see Nepathya')).toBeVisible();
   await expect(page.getByText('GA-003')).toBeVisible();

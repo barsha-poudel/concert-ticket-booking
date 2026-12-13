@@ -5,6 +5,7 @@ import { useEvents } from './api/queries.ts';
 import { buttonStyle } from './components/Button.tsx';
 import { PageTitle } from './components/PageTitle.tsx';
 import { SiteHeader } from './components/SiteHeader.tsx';
+import { PageSkeleton } from './components/Skeleton.tsx';
 import { BookingPage } from './features/booking/BookingPage.tsx';
 import { EventPage } from './features/event/EventPage.tsx';
 import { HomePage } from './features/home/HomePage.tsx';
@@ -41,7 +42,7 @@ function WithEvent({ page: Page }: { page: ComponentType<{ event: EventDetails }
 
   // The key starts the page over for another event or user: new selection, new place in line.
   if (event) return <Page key={`${event.id} ${userId}`} event={event} />;
-  if (events.isPending) return <main className="page py-16">Loading…</main>;
+  if (events.isPending) return <PageSkeleton label="Loading the concert" />;
   return (
     <NotFound>{events.isError ? events.error.message : 'We could not find this concert'}</NotFound>
   );

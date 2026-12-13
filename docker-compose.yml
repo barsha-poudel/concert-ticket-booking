@@ -66,6 +66,8 @@ services:
   payment-sim:
     <<: *node
     command: ["node", "apps/payment-sim/src/server.ts"]
+    environment:
+      LATENCY_MS: ${PAYMENT_LATENCY_MS:-2000}
     ports: ["127.0.0.1:54000:4000"]
     healthcheck:
       <<: *healthcheck

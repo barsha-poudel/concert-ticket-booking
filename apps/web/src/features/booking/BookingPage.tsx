@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { EventDetails } from '@tickets/shared';
-import type { ReactNode } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError, api } from '../../api/client.ts';
 import { buttonStyle } from '../../components/Button.tsx';
 import { PageTitle } from '../../components/PageTitle.tsx';
+import { PageSkeleton } from '../../components/Skeleton.tsx';
 import { useUser } from '../../lib/user.tsx';
 import { CheckoutPage } from './CheckoutPage.tsx';
 import { ConfirmationPage } from './ConfirmationPage.tsx';
@@ -22,17 +23,33 @@ export function BookingPage({ event }: { event: EventDetails }) {
   });
   const booking = query.data;
 
+  // Someone who was just paying first sees that it worked. Opening a paid booking skips that.
+  const [inCheckout, setInCheckout] = useState(false);
+  const leaveCheckout = useCallback(() => setInCheckout(false), []);
+  const pending = booking?.status === 'pending';
+  useEffect(() => {
+    if (pending) setInCheckout(true);
+  }, [pending]);
+
   if (!booking) {
-    if (query.isPending) return <main className="page py-16">Loading your booking…</main>;
+    if (query.isPending) return <PageSkeleton label="Loading your booking" />;
     return (
       <Closed event={event} title="We could not open this booking">
         {query.error?.message}
       </Closed>
     );
   }
+  if (pending || (inCheckout && booking.status === 'confirmed')) {
+    return (
+      <CheckoutPage
+        booking={booking}
+        receivedAt={query.dataUpdatedAt}
+        event={event}
+        onFinished={leaveCheckout}
+      />
+    );
+  }
   switch (booking.status) {
-    case 'pending':
-      return <CheckoutPage booking={booking} receivedAt={query.dataUpdatedAt} event={event} />;
     case 'confirmed':
       return <ConfirmationPage booking={booking} event={event} />;
     case 'cancelled':

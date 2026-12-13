@@ -39,7 +39,7 @@ The scripts need Node 24 and pnpm (`pnpm install` first).
 |---|---|
 | Two people, one ticket | `pnpm db:reset --vip 1`, open Nepathya in two tabs, pick a different person in each ("Booking as"), and reserve the VIP ticket in both |
 | The waiting room | `pnpm demo:crowd`, then reserve a Nepathya ticket in the browser |
-| Declined card, or a bank that does not answer | Choose a test card at checkout |
+| Declined card, or a bank that does not answer | Choose a test card at checkout. The simulated provider, MockPay, takes about 2 seconds per payment (`PAYMENT_LATENCY_MS`) |
 | 1,000 buyers at the same instant | `pnpm demo:race` |
 | Outages | `pnpm demo:failures` stops Redis, the API servers and Postgres in turn |
 
@@ -171,6 +171,7 @@ A timeout is not treated as a failure, because the payment may have gone through
 | `SKIP LOCKED` instead of waiting | Fast answers and no deadlocks. | A buyer can be told "sold out" just before another booking rolls back. That means a retry, never an oversell. |
 | Hold, then pay | Nobody loses a ticket while typing card details, and no lock is held during a payment. | Held tickets look unavailable for up to 5 minutes. |
 | The system assigns tickets, best spots first | Matches "quantity per tier" in the brief. | The map adds a ticket from a section, not an exact seat. The schema already supports picking one. |
+| The reservation step stays on screen for at least 1.4 s | The hold itself takes milliseconds, and an instant jump to checkout looks as if nothing was checked. | The page is slower than the API. Latency figures below are for the API. |
 | Polling every 5 seconds instead of WebSockets | Cacheable, simple, and works behind any proxy. | Counts can be a few seconds old. They are only a hint. |
 | One service and a worker, not microservices | Reserving stays a single local transaction. | The parts scale and deploy together. |
 | Handwritten SQL instead of an ORM | The locking is the heart of this system and should be visible. | More code for simple queries. |

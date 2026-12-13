@@ -4,6 +4,7 @@ import { useEvents, useMyBookings } from '../../api/queries.ts';
 import { Button, buttonStyle } from '../../components/Button.tsx';
 import { Notice } from '../../components/Notice.tsx';
 import { PageTitle } from '../../components/PageTitle.tsx';
+import { Block, Loading } from '../../components/Skeleton.tsx';
 import { formatCountdown, formatDateTime, plural } from '../../lib/format.ts';
 import { useUser } from '../../lib/user.tsx';
 import { useCountdown } from '../booking/useCountdown.ts';
@@ -34,7 +35,10 @@ export function MyTicketsPage() {
             </Notice>
           </div>
         ) : (
-          <p className="mt-8 text-mute">Loading your tickets…</p>
+          <Loading label="Loading your tickets">
+            <Block className="mt-8 h-40" />
+            <Block className="mt-4 h-40" />
+          </Loading>
         )}
       </div>
     </main>

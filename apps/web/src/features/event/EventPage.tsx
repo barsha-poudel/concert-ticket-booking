@@ -16,8 +16,15 @@ import { useUser } from '../../lib/user.tsx';
 import { type QueuePosition, reserveTickets } from '../queue/reserveTickets.ts';
 import { WaitingRoom } from '../queue/WaitingRoom.tsx';
 import { EventBanner } from './EventBanner.tsx';
+import { HoldingDialog } from './HoldingDialog.tsx';
 import { TierRow } from './TierRow.tsx';
 import { VenueMap } from './VenueMap.tsx';
+
+/**
+ * Holding tickets takes a few milliseconds. Jumping straight to checkout looks as if nothing was
+ * checked, so this step stays readable for a moment. It delays the page, not the hold.
+ */
+const MIN_HOLDING_MS = 1400;
 
 export function EventPage({ event }: { event: EventDetails }) {
   const { userId } = useUser();
@@ -39,15 +46,23 @@ export function EventPage({ event }: { event: EventDetails }) {
   const selected = Object.fromEntries(chosen.map((line) => [line.tier.code, line.quantity]));
 
   const reserve = useMutation({
-    mutationFn: () => {
-      attempt.current = new AbortController();
-      return reserveTickets({
-        eventId: event.id,
-        userId,
-        items: chosen.map((line) => ({ tier: line.tier.code, quantity: line.quantity })),
-        signal: attempt.current.signal,
-        onQueue: setPosition,
-      });
+    mutationFn: async (lines: typeof chosen) => {
+      const controller = new AbortController();
+      const { signal } = controller;
+      attempt.current = controller;
+      const readable = new Promise((resolve) => setTimeout(resolve, MIN_HOLDING_MS));
+      try {
+        return await reserveTickets({
+          eventId: event.id,
+          userId,
+          items: lines.map((line) => ({ tier: line.tier.code, quantity: line.quantity })),
+          signal,
+          onQueue: setPosition,
+        });
+      } finally {
+        await readable;
+        signal.throwIfAborted(); // The buyer left meanwhile. The hold is under "My tickets".
+      }
     },
     onSuccess: (booking) => navigate(`/events/${event.id}/bookings/${booking.id}`),
     onSettled: () => {
@@ -79,14 +94,15 @@ export function EventPage({ event }: { event: EventDetails }) {
     <Button
       className="w-full"
       disabled={count === 0 || reserve.isPending}
-      onClick={() => reserve.mutate()}
+      onClick={() => reserve.mutate(chosen)}
     >
-      {reserve.isPending ? 'Reserving…' : 'Reserve tickets'}
+      Reserve tickets
     </Button>
   );
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-panel">
+      {reserve.isPending && <HoldingDialog event={event} lines={reserve.variables} />}
       <EventBanner event={event} />
       <div className="pb-24 lg:pb-8">
         <div className="page grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8">

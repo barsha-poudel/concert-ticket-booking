@@ -12,7 +12,8 @@ const configSchema = z.object({
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
   REDIS_URL: z.url(),
   PAYMENT_PROVIDER_URL: z.url(),
-  PAYMENT_TIMEOUT_MS: z.coerce.number().int().positive().default(3000),
+  /** Must stay below the payment lease (10 s), or the worker would step in too early. */
+  PAYMENT_TIMEOUT_MS: z.coerce.number().int().positive().max(8000).default(6000),
 
   TOKEN_SECRET: z.string().min(16),
   HOLD_SECONDS: z.coerce.number().int().positive().default(300),

@@ -10,8 +10,10 @@ import Fastify from 'fastify';
 type Status = 'authorized' | 'declined' | 'captured' | 'voided';
 const payments = new Map<string, Status>();
 
-const LATENCY_MS = Number(process.env.LATENCY_MS ?? 150);
-const SLOW_MS = 8000; // Longer than the API is willing to wait.
+/** Average time to authorize a card. Real ones take a second or more, because the bank is asked. */
+const LATENCY_MS = Number(process.env.LATENCY_MS ?? 2000);
+const SLOW_MS = 10_000; // Longer than the API is willing to wait.
+const bankDelay = () => LATENCY_MS * (0.7 + Math.random() * 0.6);
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'info' } });
 
@@ -25,7 +27,7 @@ app.put<ById & { Body: { simulate: 'success' | 'decline' | 'timeout' } }>(
     // Repeating a request returns the first answer. A voided id can never be authorized.
     if (!payments.has(id))
       payments.set(id, body.simulate === 'decline' ? 'declined' : 'authorized');
-    await sleep(body.simulate === 'timeout' ? SLOW_MS : LATENCY_MS);
+    await sleep(body.simulate === 'timeout' ? SLOW_MS : bankDelay());
     return { status: payments.get(id) };
   },
 );
