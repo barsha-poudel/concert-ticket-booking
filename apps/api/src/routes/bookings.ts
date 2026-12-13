@@ -1,4 +1,4 @@
-import { createBookingSchema, payBookingSchema } from '@tickets/shared';
+import { createBookingSchema, payBookingSchema } from '@tickets/shared/schemas';
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import {

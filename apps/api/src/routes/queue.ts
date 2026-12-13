@@ -1,4 +1,4 @@
-import { redeemQueueSchema } from '@tickets/shared';
+import { redeemQueueSchema } from '@tickets/shared/schemas';
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { eventParams, parse, requireUser } from '../lib/http.ts';

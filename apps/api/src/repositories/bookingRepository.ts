@@ -236,8 +236,9 @@ export async function findBooking(
              FROM booking_items i
              WHERE i.event_id = b.event_id AND i.booking_id = b.id) AS items,
             (SELECT json_agg(json_build_object('tier', t.tier_code, 'number', t.number)
-                             ORDER BY t.tier_code DESC, t.number)
+                             ORDER BY i.unit_price_cents DESC, t.number)
              FROM tickets t
+             JOIN booking_items i USING (event_id, booking_id, tier_code)
              WHERE t.event_id = b.event_id AND t.booking_id = b.id) AS tickets
      FROM bookings b WHERE b.event_id = $1 AND b.id = $2 AND b.user_id = $3`,
     [eventId, bookingId, userId],

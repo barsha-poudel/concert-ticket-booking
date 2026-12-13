@@ -2,40 +2,20 @@
  * The API contract, shared by the backend and the web app.
  * Changing a shape here breaks the type-check on whichever side was not updated.
  */
-import { z } from 'zod';
-
 export const MAX_TICKETS_PER_BOOKING = 10;
 
 export const TIER_CODES = ['VIP', 'FRONT_ROW', 'GA'] as const;
 export type TierCode = (typeof TIER_CODES)[number];
 
 // --- Requests ---------------------------------------------------------------
+// Validation rules live in schemas.ts, so the web app does not ship a validation library.
 
-export const createBookingSchema = z.strictObject({
-  items: z
-    .array(
-      z.strictObject({
-        tier: z.enum(TIER_CODES),
-        quantity: z.int().min(1).max(MAX_TICKETS_PER_BOOKING),
-      }),
-    )
-    .min(1)
-    .refine((items) => new Set(items.map((i) => i.tier)).size === items.length, {
-      error: 'Each tier can appear only once',
-    })
-    .refine((items) => items.reduce((sum, i) => sum + i.quantity, 0) <= MAX_TICKETS_PER_BOOKING, {
-      error: `A booking can hold at most ${MAX_TICKETS_PER_BOOKING} tickets`,
-    }),
-});
-export type CreateBookingRequest = z.infer<typeof createBookingSchema>;
+export interface CreateBookingRequest {
+  items: { tier: TierCode; quantity: number }[];
+}
 
 /** There is no real payment provider, so the buyer chooses how the payment goes. */
-export const payBookingSchema = z.strictObject({
-  simulate: z.enum(['success', 'decline', 'timeout']).default('success'),
-});
-export type PaymentSimulation = z.infer<typeof payBookingSchema>['simulate'];
-
-export const redeemQueueSchema = z.strictObject({ queueToken: z.string().min(1).max(1000) });
+export type PaymentSimulation = 'success' | 'decline' | 'timeout';
 
 // --- Responses --------------------------------------------------------------
 
