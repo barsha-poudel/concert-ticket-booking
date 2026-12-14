@@ -49,6 +49,37 @@ const heading = (page: Page, name: string | RegExp) => page.getByRole('heading',
 
 test.beforeEach(() => resetEvent());
 
+test('the featured concerts take turns, unless the buyer stops them', async ({ page }) => {
+  const title = page.getByRole('heading', { level: 1 });
+  const isMoving = () =>
+    page
+      .locator('video')
+      .evaluateAll((videos: HTMLVideoElement[]) => videos.some((v) => !v.paused));
+
+  await page.goto('/');
+  await expect(title).toHaveText('Nepathya');
+  await expect.poll(isMoving).toBe(true);
+  await expect(title).toHaveText('Albatross');
+
+  await page.getByRole('button', { name: 'Show Cobweb' }).click();
+  await expect(title).toHaveText('Cobweb');
+  await page.getByRole('link', { name: 'Find tickets' }).hover();
+  await expect.poll(isMoving).toBe(false);
+  await page.waitForTimeout(7000);
+  await expect(title).toHaveText('Cobweb');
+  await page.mouse.move(0, 0);
+  await expect.poll(isMoving).toBe(true);
+
+  // The video itself is the pause button.
+  await page.getByRole('button', { name: 'Pause the slideshow' }).click();
+  await expect.poll(isMoving).toBe(false);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Play the slideshow' })).toBeVisible();
+  expect(await isMoving()).toBe(false);
+});
+
 test('buy tickets in several tiers', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Find tickets' }).click();

@@ -28,6 +28,13 @@
       stroke-dashoffset: 0;
     }
   }
+
+  --animate-fill: fill 6s linear;
+  @keyframes fill {
+    from {
+      scale: 0 1;
+    }
+  }
 }
 
 @layer base {
@@ -61,6 +68,52 @@
   @apply font-extrabold leading-[0.95];
 }
 
+/* Headings on the home page. */
+@utility display {
+  @apply font-extrabold leading-none tracking-[-0.02em];
+}
+
+/* A pane of glass: it bends the colours behind it and catches light on its top edge. */
+@utility glass {
+  @apply border border-white/15 bg-night/50 shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_32px_rgb(0_0_0/0.35)] backdrop-blur-xl backdrop-saturate-180;
+}
+
+/* Rises into place while it is scrolled into view. Tied to scrolling, so it never makes anyone wait. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: reveal linear backwards;
+      animation-timeline: view();
+      animation-range: cover 0% cover 22%;
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0.2;
+    transform: translateY(4rem) scale(0.94);
+  }
+}
+
 @utility page {
   @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+/* From one page to the next, the picture that was clicked becomes the banner. */
+::view-transition-group(poster) {
+  animation-duration: 500ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+::view-transition-old(poster),
+::view-transition-new(poster) {
+  height: 100%;
+  overflow: clip;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
 }
