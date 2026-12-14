@@ -10,12 +10,17 @@ export function EventBanner({ event }: { event: EventDetails }) {
       <img
         src={event.imageUrl}
         alt=""
+        style={{ viewTransitionName: 'poster' }}
         className="absolute inset-0 size-full object-cover object-[50%_65%]"
       />
-      <div className="absolute inset-0 bg-linear-to-r from-night/95 via-night/75 to-night/20" />
-      <div className="page relative py-5 sm:py-7">
+      {/* Named, so that both stay above the picture while it moves here from the home page. */}
+      <div
+        className="absolute inset-0 bg-linear-to-r from-night/95 via-night/75 to-night/20"
+        style={{ viewTransitionName: 'banner-shade' }}
+      />
+      <div className="page relative py-5 sm:py-7" style={{ viewTransitionName: 'banner-text' }}>
         <nav aria-label="Breadcrumb" className="text-sm text-white/80">
-          <Link to="/" className="underline-offset-4 hover:underline">
+          <Link to="/" viewTransition className="underline-offset-4 hover:underline">
             All concerts
           </Link>
           <span aria-hidden="true"> / </span>

@@ -1,6 +1,7 @@
 import type { EventDetails } from '@tickets/shared';
-import { type ComponentType, useEffect } from 'react';
-import { BrowserRouter, Link, Route, Routes, useLocation, useParams } from 'react-router';
+import { type ComponentType, useLayoutEffect } from 'react';
+import { createBrowserRouter, Link, Route, Routes, useLocation, useParams } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { useEvents } from './api/queries.ts';
 import { buttonStyle } from './components/Button.tsx';
 import { PageTitle } from './components/PageTitle.tsx';
@@ -12,24 +13,29 @@ import { HomePage } from './features/home/HomePage.tsx';
 import { MyTicketsPage } from './features/tickets/MyTicketsPage.tsx';
 import { UserProvider, useUser } from './lib/user.tsx';
 
+// This kind of router can animate from one page to the next.
+const router = createBrowserRouter([{ path: '*', element: <Pages /> }]);
+
 export function App() {
+  return <RouterProvider router={router} />;
+}
+
+function Pages() {
   return (
-    <BrowserRouter>
-      <UserProvider>
-        <ScrollToTop />
-        <SiteHeader />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/tickets" element={<MyTicketsPage />} />
-          <Route path="/events/:eventId" element={<WithEvent page={EventPage} />} />
-          <Route
-            path="/events/:eventId/bookings/:bookingId"
-            element={<WithEvent page={BookingPage} />}
-          />
-          <Route path="*" element={<NotFound>This page does not exist</NotFound>} />
-        </Routes>
-      </UserProvider>
-    </BrowserRouter>
+    <UserProvider>
+      <ScrollToTop />
+      <SiteHeader />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/tickets" element={<MyTicketsPage />} />
+        <Route path="/events/:eventId" element={<WithEvent page={EventPage} />} />
+        <Route
+          path="/events/:eventId/bookings/:bookingId"
+          element={<WithEvent page={BookingPage} />}
+        />
+        <Route path="*" element={<NotFound>This page does not exist</NotFound>} />
+      </Routes>
+    </UserProvider>
   );
 }
 
@@ -62,7 +68,7 @@ function NotFound({ children }: { children: string }) {
 function ScrollToTop() {
   const { pathname } = useLocation();
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again for every new page.
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Braces matter: newer browsers return a promise here, and React would call it as a cleanup.
     window.scrollTo(0, 0);
   }, [pathname]);
