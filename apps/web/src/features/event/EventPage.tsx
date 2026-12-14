@@ -126,7 +126,7 @@ export function EventPage({ event }: { event: EventDetails }) {
 
           <section
             aria-label="Tickets"
-            className="-mx-4 bg-white sm:mx-0 lg:self-start lg:shadow-[0_0_0_1px_var(--color-rule)]"
+            className="-mx-4 bg-white sm:mx-0 lg:self-start lg:overflow-clip lg:rounded-2xl lg:shadow-[0_0_0_1px_var(--color-rule)]"
           >
             <div className="border-rule border-b px-5 py-4">
               <h2 className="billing text-3xl">Tickets</h2>

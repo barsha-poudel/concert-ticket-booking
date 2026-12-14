@@ -44,7 +44,7 @@ export function WaitingRoom({ event, position, onLeave }: Props) {
         <button
           type="button"
           onClick={onLeave}
-          className="mt-6 min-h-11 rounded-md border border-white/40 px-5 font-semibold hover:border-white"
+          className="mt-6 min-h-11 rounded-full border border-white/40 px-5 font-semibold hover:border-white"
         >
           Leave the line
         </button>

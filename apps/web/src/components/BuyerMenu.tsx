@@ -54,7 +54,7 @@ export function BuyerMenu() {
         role="dialog"
         aria-label="Who is booking"
         onToggle={(e) => setOpen(e.newState === 'open')}
-        className="fixed inset-auto top-[4.25rem] right-[max(1rem,calc((100vw-80rem)/2+2rem))] w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-rule bg-white text-ink shadow-[0_12px_40px_rgb(0_0_0/0.28)] [&_:focus-visible]:outline-brand"
+        className="fixed inset-auto top-20 right-[max(1rem,calc((100vw-80rem)/2+2rem))] w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-rule bg-white text-ink shadow-[0_12px_40px_rgb(0_0_0/0.28)] [&_:focus-visible]:outline-brand"
       >
         <fieldset className="px-4 pt-4">
           <legend className="float-left mb-2 font-bold">Booking as</legend>
@@ -90,7 +90,7 @@ export function BuyerMenu() {
           <button
             type="button"
             onClick={() => panel.current?.hidePopover()}
-            className="min-h-10 shrink-0 rounded-md bg-ink px-4 text-sm font-bold text-white"
+            className="min-h-10 shrink-0 rounded-full bg-ink px-4 text-sm font-bold text-white"
           >
             Done
           </button>
