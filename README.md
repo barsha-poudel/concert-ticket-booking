@@ -5,7 +5,7 @@ selling the same ticket twice.
 
 | Concerts | Tickets |
 |---|---|
-| ![Home page with a featured concert and a grid of upcoming ones](docs/screenshots/home.jpg) | ![Event page with a venue map and ticket quantities](docs/screenshots/event.jpg) |
+| ![Home page with concert footage playing behind the featured band](docs/screenshots/home.jpg) | ![Event page with a venue map and ticket quantities](docs/screenshots/event.jpg) |
 
 React + TypeScript, Node.js + TypeScript, Postgres and Redis. The design targets 1M daily users,
 50,000 at once, 99.99% availability and a booking p95 under 500 ms. [What is built and what is
@@ -253,8 +253,9 @@ regions, tracing, alerting.
 - **API tests** run against real Postgres and Redis, with two separate server instances. They cover
   races, idempotency, expiry, payment failures at each step, and the waiting room. I also broke the
   code on purpose in five ways, such as removing the row lock, to confirm that the tests notice.
-- **Browser tests** cover search, the map, "My tickets", the whole purchase, two people racing for the last ticket, a declined card,
-  a bank timeout, an expired hold, the waiting room and a lost response.
+- **Browser tests** cover the home page slideshow, search, the map, "My tickets", the whole purchase,
+  two people racing for the last ticket, a declined card, a bank timeout, an expired hold, the waiting
+  room and a lost response.
 - **Failure drills** (`pnpm demo:failures`) break the running stack.
 
 Load, measured with everything, including the load generator, on one laptop (Apple M3, 8 cores, 16 GB). No
@@ -302,4 +303,4 @@ retries elsewhere instead of blacklisting.
   same transaction as the confirmation.
 
 The bands are real, but the concerts and venues are invented, and the bands are not involved in this
-project. The photos do not show them: [photo credits](apps/web/public/photos/CREDITS.md). Capital cities: World Bank, CC BY 4.0.
+project. The photos and the videos do not show them: [photo credits](apps/web/public/photos/CREDITS.md), [video credits](apps/web/public/videos/CREDITS.md). Capital cities: World Bank, CC BY 4.0.
